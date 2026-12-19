@@ -1,0 +1,752 @@
+{
+  "name": "kidbright-uai-plus",
+  "displayName": "Kidbright uAI Plus",
+  "description": "Run Python code on Kidbright uAI Plus boards from VS Code: device discovery, run/stop, logs and live image preview.",
+  "version": "0.1.0",
+  "publisher": "teerawut",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "kidbright",
+    "uai",
+    "ai camera",
+    "python"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:python",
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kidbright",
+          "title": "Kidbright uAI Plus",
+          "icon": "media/board.svg"
+        }
+      ]
+    },
+    "views": {
+      "kidbright": [
+        {
+          "id": "kidbright.devices",
+          "name": "Devices"
+        },
+        {
+          "id": "kidbright.files",
+          "name": "Files (Board)"
+        },
+        {
+          "id": "kidbright.examples",
+          "name": "Examples"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "kidbright.devices",
+        "contents": "กำลังค้นหา Kidbright uAI Plus ในวงแลนเดียวกัน...\n[ค้นหาอีกครั้ง](command:kidbright.scan)\n[เชื่อมต่อด้วย IP](command:kidbright.connectByIp)\n[เปิด/รันไฟล์จากเครื่อง](command:kidbright.fromPC)\n[ให้บอร์ดต่อ Wi-Fi ด้วย QR Code](command:kidbright.wifiQr)"
+      },
+      {
+        "view": "kidbright.files",
+        "contents": "เชื่อมต่อบอร์ดก่อนเพื่อดูและจัดการไฟล์บนบอร์ด\n[เชื่อมต่อบอร์ด](command:kidbright.connect)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "kidbright.scan",
+        "title": "Scan for Devices",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kidbright.connect",
+        "title": "Connect",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "kidbright.connectByIp",
+        "title": "Connect by IP...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(add)"
+      },
+      {
+        "command": "kidbright.disconnect",
+        "title": "Disconnect",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "kidbright.runFile",
+        "title": "Run File on Board",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kidbright.runProject",
+        "title": "Run Project on Board",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "kidbright.stop",
+        "title": "Stop",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "kidbright.showPreview",
+        "title": "Show Image Preview",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(device-camera)"
+      },
+      {
+        "command": "kidbright.openTerminal",
+        "title": "Open Board Terminal",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "kidbright.uploadFile",
+        "title": "Upload Current File to Board",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "kidbright.installApp",
+        "title": "Install App Package (.zip) to Device",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.enableIntelliSense",
+        "title": "Enable maix IntelliSense in this Workspace",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.openExample",
+        "title": "Open Example...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "kidbright.runExample",
+        "title": "Run Example on Device",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kidbright.copyExample",
+        "title": "Save Example as My File",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(save-as)"
+      },
+      {
+        "command": "kidbright.addExamplesFolder",
+        "title": "Add My Examples Folder...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "kidbright.refreshExamples",
+        "title": "Refresh Examples",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kidbright.installAsApp",
+        "title": "Install Project as App on Board",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(package)"
+      },
+      {
+        "command": "kidbright.fromPC",
+        "title": "Open / Run from PC...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "kidbright.openExternalFile",
+        "title": "Open Python File from PC...",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.runExternalFile",
+        "title": "Run Python File from PC on Board...",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.runExternalFolder",
+        "title": "Run Project Folder from PC on Board...",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.files.refresh",
+        "title": "Refresh Files",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "kidbright.files.goto",
+        "title": "Go to Folder on Board...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "kidbright.files.up",
+        "title": "Parent Folder",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "kidbright.files.newFile",
+        "title": "New File",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "kidbright.files.newFolder",
+        "title": "New Folder",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "kidbright.files.upload",
+        "title": "Upload Files from PC...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "kidbright.files.uploadFolder",
+        "title": "Upload Folder from PC...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(file-symlink-directory)"
+      },
+      {
+        "command": "kidbright.files.download",
+        "title": "Download to PC...",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "kidbright.files.rename",
+        "title": "Rename...",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.files.delete",
+        "title": "Delete",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.files.run",
+        "title": "Run on Board",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kidbright.files.copyPath",
+        "title": "Copy Path",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.files.terminalHere",
+        "title": "Open Terminal Here",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "kidbright.files.setRoot",
+        "title": "Show This Folder Only",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(target)"
+      },
+      {
+        "command": "kidbright.wifiQr",
+        "title": "Set Up Board Wi-Fi (connect / QR Code)",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(radio-tower)"
+      },
+      {
+        "command": "kidbright.wifiQrConnected",
+        "title": "Board Wi-Fi Connected",
+        "category": "Kidbright uAI Plus",
+        "icon": {
+          "light": "media/wifi-connected.svg",
+          "dark": "media/wifi-connected.svg"
+        }
+      },
+      {
+        "command": "kidbright.syncTime",
+        "title": "Sync Board Time",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(clock)"
+      },
+      {
+        "command": "kidbright.rtcSave",
+        "title": "Save Board Time to RTC (BM8563)",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.rtcRestore",
+        "title": "Set Board Time from RTC (BM8563)",
+        "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.wifiConnectDirect",
+        "title": "Connect Board to Wi-Fi",
+        "category": "Kidbright uAI Plus"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "kidbright.scan",
+          "when": "view == kidbright.devices",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kidbright.connectByIp",
+          "when": "view == kidbright.devices",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kidbright.disconnect",
+          "when": "view == kidbright.devices && kidbright.connected",
+          "group": "navigation@3"
+        },
+        {
+          "command": "kidbright.refreshExamples",
+          "when": "view == kidbright.examples",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kidbright.addExamplesFolder",
+          "when": "view == kidbright.examples",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kidbright.installAsApp",
+          "when": "view == kidbright.devices && kidbright.connected",
+          "group": "navigation@4"
+        },
+        {
+          "command": "kidbright.fromPC",
+          "when": "view == kidbright.devices",
+          "group": "navigation@0"
+        },
+        {
+          "command": "kidbright.fromPC",
+          "when": "view == kidbright.examples",
+          "group": "navigation@3"
+        },
+        {
+          "command": "kidbright.files.up",
+          "when": "view == kidbright.files",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kidbright.files.upload",
+          "when": "view == kidbright.files",
+          "group": "navigation@2"
+        },
+        {
+          "command": "kidbright.files.newFile",
+          "when": "view == kidbright.files",
+          "group": "navigation@3"
+        },
+        {
+          "command": "kidbright.files.newFolder",
+          "when": "view == kidbright.files",
+          "group": "navigation@4"
+        },
+        {
+          "command": "kidbright.files.terminalHere",
+          "when": "view == kidbright.files",
+          "group": "navigation@5"
+        },
+        {
+          "command": "kidbright.files.refresh",
+          "when": "view == kidbright.files",
+          "group": "navigation@6"
+        },
+        {
+          "command": "kidbright.files.goto",
+          "when": "view == kidbright.files",
+          "group": "more@1"
+        },
+        {
+          "command": "kidbright.files.uploadFolder",
+          "when": "view == kidbright.files",
+          "group": "more@2"
+        },
+        {
+          "command": "kidbright.openTerminal",
+          "when": "view == kidbright.devices && kidbright.connected",
+          "group": "navigation@5"
+        },
+        {
+          "command": "kidbright.wifiQr",
+          "when": "view == kidbright.devices && !kidbright.wifiConnected",
+          "group": "navigation@6"
+        },
+        {
+          "command": "kidbright.wifiQrConnected",
+          "when": "view == kidbright.devices && kidbright.wifiConnected",
+          "group": "navigation@6"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "kidbright.connect",
+          "when": "view == kidbright.devices && viewItem == device",
+          "group": "inline"
+        },
+        {
+          "command": "kidbright.disconnect",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "inline"
+        },
+        {
+          "command": "kidbright.openTerminal",
+          "when": "view == kidbright.devices && viewItem =~ /^device/",
+          "group": "inline"
+        },
+        {
+          "command": "kidbright.runExample",
+          "when": "view == kidbright.examples && viewItem == example",
+          "group": "inline@1"
+        },
+        {
+          "command": "kidbright.copyExample",
+          "when": "view == kidbright.examples && viewItem == example",
+          "group": "inline@2"
+        },
+        {
+          "command": "kidbright.files.run",
+          "when": "view == kidbright.files && viewItem == boardFilePy",
+          "group": "inline@1"
+        },
+        {
+          "command": "kidbright.files.download",
+          "when": "view == kidbright.files && viewItem =~ /^board/",
+          "group": "inline@2"
+        },
+        {
+          "command": "kidbright.files.run",
+          "when": "view == kidbright.files && viewItem == boardFilePy",
+          "group": "1_run@1"
+        },
+        {
+          "command": "kidbright.files.upload",
+          "when": "view == kidbright.files && viewItem == boardDir",
+          "group": "2_new@1"
+        },
+        {
+          "command": "kidbright.files.uploadFolder",
+          "when": "view == kidbright.files && viewItem == boardDir",
+          "group": "2_new@2"
+        },
+        {
+          "command": "kidbright.files.newFile",
+          "when": "view == kidbright.files && viewItem == boardDir",
+          "group": "2_new@3"
+        },
+        {
+          "command": "kidbright.files.newFolder",
+          "when": "view == kidbright.files && viewItem == boardDir",
+          "group": "2_new@4"
+        },
+        {
+          "command": "kidbright.files.terminalHere",
+          "when": "view == kidbright.files && viewItem == boardDir",
+          "group": "2_new@5"
+        },
+        {
+          "command": "kidbright.files.setRoot",
+          "when": "view == kidbright.files && viewItem == boardDir",
+          "group": "2_new@6"
+        },
+        {
+          "command": "kidbright.files.download",
+          "when": "view == kidbright.files && viewItem =~ /^board/",
+          "group": "3_io@1"
+        },
+        {
+          "command": "kidbright.files.copyPath",
+          "when": "view == kidbright.files && viewItem =~ /^board/",
+          "group": "3_io@2"
+        },
+        {
+          "command": "kidbright.files.rename",
+          "when": "view == kidbright.files && viewItem =~ /^board/",
+          "group": "4_edit@1"
+        },
+        {
+          "command": "kidbright.files.delete",
+          "when": "view == kidbright.files && viewItem =~ /^board/",
+          "group": "4_edit@2"
+        },
+        {
+          "command": "kidbright.syncTime",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "2_tools@1"
+        },
+        {
+          "command": "kidbright.rtcSave",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "2_tools@2"
+        },
+        {
+          "command": "kidbright.rtcRestore",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "2_tools@3"
+        },
+        {
+          "command": "kidbright.wifiConnectDirect",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "2_tools@0"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "kidbright.runFile",
+          "when": "resourceLangId == python && kidbright.connected && !kidbright.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kidbright.runProject",
+          "when": "resourceLangId == python && kidbright.connected && !kidbright.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kidbright.stop",
+          "when": "kidbright.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kidbright.showPreview",
+          "when": "resourceLangId == python && kidbright.connected",
+          "group": "navigation@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "kidbright.runProject",
+          "when": "explorerResourceIsFolder && kidbright.connected",
+          "group": "kidbright@1"
+        },
+        {
+          "command": "kidbright.installAsApp",
+          "when": "explorerResourceIsFolder",
+          "group": "kidbright@2"
+        },
+        {
+          "command": "kidbright.runFile",
+          "when": "resourceExtname == .py && kidbright.connected",
+          "group": "kidbright@0"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "kidbright.runExample",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.copyExample",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.files.download",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.files.rename",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.files.delete",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.files.run",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.files.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.files.setRoot",
+          "when": "false"
+        },
+        {
+          "command": "kidbright.wifiQrConnected",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "kidbright.runFile",
+        "key": "f5",
+        "when": "editorLangId == python && kidbright.connected && !kidbright.running && !inDebugMode"
+      },
+      {
+        "command": "kidbright.stop",
+        "key": "shift+f5",
+        "when": "kidbright.running && !inDebugMode"
+      },
+      {
+        "command": "kidbright.runProject",
+        "key": "f6",
+        "when": "kidbright.connected && !kidbright.running"
+      }
+    ],
+    "configuration": {
+      "title": "Kidbright uAI Plus",
+      "properties": {
+        "kidbright.mdnsPrefix": {
+          "type": "string",
+          "default": "kidbright",
+          "description": "ชื่อนำหน้า (prefix) ของชื่อเครื่องที่ใช้ค้นหาผ่าน mDNS เช่น kidbright จะเจอ kidbright-xxxx.local ใส่หลายค่าคั่นด้วยจุลภาคได้ เช่น kidbright,kb"
+        },
+        "kidbright.imageFormat": {
+          "type": "string",
+          "enum": [
+            "jpeg",
+            "png",
+            "off"
+          ],
+          "default": "jpeg",
+          "description": "รูปแบบภาพสดจากอุปกรณ์ (off = ไม่รับภาพ)"
+        },
+        "kidbright.imageQuality": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "คุณภาพ JPEG ของภาพสด (1-100)"
+        },
+        "kidbright.autoShowPreview": {
+          "type": "boolean",
+          "default": true,
+          "description": "เปิดหน้าต่างภาพสดอัตโนมัติเมื่อกด Run"
+        },
+        "kidbright.saveBeforeRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "บันทึกไฟล์ก่อนรัน"
+        },
+        "kidbright.sshUser": {
+          "type": "string",
+          "default": "root",
+          "description": "ชื่อผู้ใช้ SSH ของบอร์ด (ค่าเริ่มต้น root)"
+        },
+        "kidbright.uploadDir": {
+          "type": "string",
+          "default": "/root/",
+          "description": "โฟลเดอร์ปลายทางบนอุปกรณ์สำหรับคำสั่ง Upload"
+        },
+        "kidbright.projectExcludes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "__pycache__",
+            ".git",
+            ".vscode",
+            ".idea",
+            ".pytype",
+            ".env",
+            ".venv",
+            "dist",
+            "node_modules"
+          ],
+          "description": "โฟลเดอร์ที่ไม่ต้องแพ็กตอน Run Project"
+        },
+        "kidbright.promptIntelliSense": {
+          "type": "boolean",
+          "default": true,
+          "description": "ถามว่าจะเปิด IntelliSense ของโมดูล maix เมื่อเจอ import maix"
+        },
+        "kidbright.examplesFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "โฟลเดอร์ตัวอย่างเพิ่มเติมของคุณเอง (โฟลเดอร์ย่อย = หมวดหมู่, ไฟล์ .py = ตัวอย่าง, บรรทัดคอมเมนต์แรก = คำอธิบาย)"
+        },
+        "kidbright.sshPassword": {
+          "type": "string",
+          "default": "root",
+          "description": "รหัสผ่าน SSH/SFTP ของบอร์ด (ใช้กับ File Manager และ Terminal) ค่าเริ่มต้น root"
+        },
+        "kidbright.showHiddenFiles": {
+          "type": "boolean",
+          "default": false,
+          "description": "แสดงไฟล์ที่ขึ้นต้นด้วยจุดใน File Manager"
+        },
+        "kidbright.autoSyncTime": {
+          "type": "boolean",
+          "default": true,
+          "description": "ตั้งเวลาบอร์ดอัตโนมัติเมื่อบอร์ดต่อ Wi-Fi ได้ (ใช้เวลาจากอินเทอร์เน็ต ถ้าไม่ได้จะใช้เวลาจากคอมพิวเตอร์)"
+        },
+        "kidbright.rtcEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "หลังตั้งเวลาบอร์ด ให้บันทึกเวลาลงชิป RTC BM8563 ด้วย (รอให้โปรแกรมที่รันอยู่หยุดก่อน)"
+        },
+        "kidbright.rtcI2cBus": {
+          "type": "integer",
+          "default": 4,
+          "description": "หมายเลขบัส I2C ของชิป RTC BM8563"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --external:bufferutil --external:utf-8-validate --external:cpu-features --external:./crypto/build/Release/sshcrypto.node --outfile=dist/extension.js --minify-syntax",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/adm-zip": "^0.5.5",
+    "@types/js-yaml": "^4.0.9",
+    "@types/multicast-dns": "^7.2.4",
+    "@types/node": "^20.11.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/ssh2": "^1.15.6",
+    "@types/vscode": "^1.85.0",
+    "@types/ws": "^8.5.10",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "js-yaml": "^4.3.3",
+    "multicast-dns": "^7.2.5",
+    "qrcode": "^1.5.4",
+    "ssh2": "^1.17.0",
+    "ws": "^8.18.0"
+  },
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/inexglobal/vscode-kidbright-uai-plus"
+  },
+  "bugs": {
+    "url": "https://github.com/inexglobal/vscode-kidbright-uai-plus/issues"
+  },
+  "homepage": "https://github.com/inexglobal/vscode-kidbright-uai-plus#readme"
+}

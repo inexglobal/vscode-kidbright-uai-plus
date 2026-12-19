@@ -1,0 +1,10 @@
+id: udp_group
+name: UDP Group
+version: 1.0.0
+author: KidBright uAI Plus
+icon: ''
+desc: ส่ง-รับข้อมูลระหว่างบอร์ดด้วย UDP แบ่งกลุ่มและ topic
+files:
+- lib/__init__.py
+- lib/kbnet.py
+- main.py

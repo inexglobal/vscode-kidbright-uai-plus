@@ -1,0 +1,11 @@
+# Changelog
+## 0.1.0
+First release.
+- Find Kidbright uAI Plus boards on the local network (mDNS, `kidbright-xxxx.local`) or connect by IP.
+- Run the current file or a whole project (folder with main.py), stop, see logs and live image preview (📷 save image).
+- Examples panel (Basic, Camera, Vision, AI, Hardware, Communication: UDP, TCP, MQTT, UDP group project), add your own folders.
+- Install a project as an app on the board.
+- Board File Manager (SFTP) and built-in board Terminal.
+- Wi-Fi: show a Wi-Fi QR code or connect the board directly; green 📡 button when the board is on Wi-Fi.
+- Set the board clock automatically once online and save it to the BM8563 RTC.
+- IntelliSense for the `maix` module (bundled type stubs).
