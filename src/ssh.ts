@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { Client, SFTPWrapper, ClientChannel } from 'ssh2';
+import { tr } from './i18n';
 
 /** One shared SSH connection per board (host) used by the file manager and the terminal. */
 export class SshManager {
@@ -78,6 +79,6 @@ export class SshManager {
 
 export function sshErrorMessage(e: unknown): string {
   const m = (e as Error)?.message ?? String(e);
-  if (/authentication/i.test(m)) return `${m} (ตรวจรหัสผ่านที่ kidbright.sshPassword ค่าเริ่มต้นคือ root)`;
+  if (/authentication/i.test(m)) return tr(`${m} (check the password in kidbright.sshPassword, default is root)`, `${m} (ตรวจรหัสผ่านที่ kidbright.sshPassword ค่าเริ่มต้นคือ root)`);
   return m;
 }

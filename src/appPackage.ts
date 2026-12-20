@@ -4,6 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import AdmZip from 'adm-zip';
 import * as yaml from 'js-yaml';
+import { tr } from './i18n';
 
 /**
  * Builds an installable app package for the board:
@@ -31,7 +32,7 @@ function readConfig(dir: string): Partial<AppConfig> | undefined {
   try {
     return (yaml.load(fs.readFileSync(p, 'utf8')) as Partial<AppConfig>) ?? {};
   } catch (e) {
-    vscode.window.showWarningMessage(`อ่าน app.yaml ไม่ได้ (${(e as Error).message}) จะสร้างใหม่`);
+    vscode.window.showWarningMessage(tr(`Cannot read app.yaml (${(e as Error).message}), a new one will be created`, `อ่าน app.yaml ไม่ได้ (${(e as Error).message}) จะสร้างใหม่`));
     return {};
   }
 }
@@ -71,33 +72,33 @@ async function ask(prompt: string, value: string, validate?: (v: string) => stri
 /** Walk the user through the app information. Returns undefined if cancelled. */
 async function editConfig(dir: string, old: Partial<AppConfig>): Promise<AppConfig | undefined> {
   const folder = path.basename(dir);
-  const id = await ask('App ID (ภาษาอังกฤษ ตัวเลข และ _ ขึ้นต้นด้วยตัวอักษร)', String(old.id ?? sanitizeId(folder)), (v) =>
-    ID_RE.test(v) ? undefined : 'ใช้ได้แค่ a-z A-Z 0-9 _ และต้องขึ้นต้นด้วยตัวอักษร',
+  const id = await ask(tr('App ID (English letters, digits and _, starting with a letter)', 'App ID (ภาษาอังกฤษ ตัวเลข และ _ ขึ้นต้นด้วยตัวอักษร)'), String(old.id ?? sanitizeId(folder)), (v) =>
+    ID_RE.test(v) ? undefined : tr('Only a-z A-Z 0-9 _ allowed, and it must start with a letter', 'ใช้ได้แค่ a-z A-Z 0-9 _ และต้องขึ้นต้นด้วยตัวอักษร'),
   );
   if (id === undefined) return;
-  const name = await ask('ชื่อแอปที่แสดงบนจอบอร์ด', String(old.name ?? folder), (v) => (v.trim() ? undefined : 'ใส่ชื่อแอป'));
+  const name = await ask(tr('App name shown on the board screen', 'ชื่อแอปที่แสดงบนจอบอร์ด'), String(old.name ?? folder), (v) => (v.trim() ? undefined : tr('Enter an app name', 'ใส่ชื่อแอป')));
   if (name === undefined) return;
-  const version = await ask('เวอร์ชัน (เช่น 1.0.0)', String(old.version ?? '1.0.0'), (v) => (VERSION_RE.test(v) ? undefined : 'รูปแบบต้องเป็น x.y.z'));
+  const version = await ask(tr('Version (e.g. 1.0.0)', 'เวอร์ชัน (เช่น 1.0.0)'), String(old.version ?? '1.0.0'), (v) => (VERSION_RE.test(v) ? undefined : tr('Format must be x.y.z', 'รูปแบบต้องเป็น x.y.z')));
   if (version === undefined) return;
-  const author = await ask('ผู้สร้าง', String(old.author ?? os.userInfo().username));
+  const author = await ask(tr('Author', 'ผู้สร้าง'), String(old.author ?? os.userInfo().username));
   if (author === undefined) return;
-  const desc = await ask('คำอธิบายสั้นๆ (บรรทัดเดียว)', String(old.desc ?? ''));
+  const desc = await ask(tr('Short description (one line)', 'คำอธิบายสั้นๆ (บรรทัดเดียว)'), String(old.desc ?? ''));
   if (desc === undefined) return;
 
   let icon = '';
   const hasIcon = fs.existsSync(path.join(dir, 'app.png'));
   const iconPick = await vscode.window.showQuickPick(
     [
-      ...(hasIcon ? [{ label: '$(check) ใช้ app.png เดิม', v: 'keep' }] : []),
-      { label: '$(file-media) เลือกรูปไอคอน (.png แนะนำ 128×128)', v: 'pick' },
-      { label: '$(circle-slash) ไม่ใส่ไอคอน', v: 'none' },
+      ...(hasIcon ? [{ label: tr('$(check) Keep the current app.png', '$(check) ใช้ app.png เดิม'), v: 'keep' }] : []),
+      { label: tr('$(file-media) Choose an icon image (.png, 128×128 recommended)', '$(file-media) เลือกรูปไอคอน (.png แนะนำ 128×128)'), v: 'pick' },
+      { label: tr('$(circle-slash) No icon', '$(circle-slash) ไม่ใส่ไอคอน'), v: 'none' },
     ],
-    { placeHolder: 'ไอคอนแอป', ignoreFocusOut: true },
+    { placeHolder: tr('App icon', 'ไอคอนแอป'), ignoreFocusOut: true },
   );
   if (!iconPick) return;
   if (iconPick.v === 'keep') icon = 'app.png';
   else if (iconPick.v === 'pick') {
-    const f = await vscode.window.showOpenDialog({ filters: { PNG: ['png'] }, canSelectMany: false, title: 'เลือกไอคอนแอป' });
+    const f = await vscode.window.showOpenDialog({ filters: { PNG: ['png'] }, canSelectMany: false, title: tr('Choose app icon', 'เลือกไอคอนแอป') });
     if (f?.[0]) {
       const target = path.join(dir, 'app.png');
       if (path.resolve(f[0].fsPath) !== path.resolve(target)) fs.copyFileSync(f[0].fsPath, target);
@@ -109,7 +110,7 @@ async function editConfig(dir: string, old: Partial<AppConfig>): Promise<AppConf
 
 export async function buildAppPackage(dir: string, excludes: string[]): Promise<{ zip: Buffer; zipPath: string; config: AppConfig } | undefined> {
   if (!fs.existsSync(path.join(dir, 'main.py'))) {
-    vscode.window.showErrorMessage(`ไม่พบ main.py ใน ${dir} (แอปต้องมี main.py ที่ root ของโปรเจกต์)`);
+    vscode.window.showErrorMessage(tr(`main.py not found in ${dir} (an app needs main.py at the project root)`, `ไม่พบ main.py ใน ${dir} (แอปต้องมี main.py ที่ root ของโปรเจกต์)`));
     return;
   }
   const old = readConfig(dir);
@@ -117,10 +118,10 @@ export async function buildAppPackage(dir: string, excludes: string[]): Promise<
   if (isComplete(old)) {
     const pick = await vscode.window.showQuickPick(
       [
-        { label: `$(package) ติดตั้ง "${old.name}" v${old.version}`, description: `id: ${old.id}`, v: 'use' },
-        { label: '$(edit) แก้ข้อมูลแอปก่อน (ชื่อ, เวอร์ชัน, ไอคอน...)', v: 'edit' },
+        { label: tr(`$(package) Install "${old.name}" v${old.version}`, `$(package) ติดตั้ง "${old.name}" v${old.version}`), description: `id: ${old.id}`, v: 'use' },
+        { label: tr('$(edit) Edit app info first (name, version, icon...)', '$(edit) แก้ข้อมูลแอปก่อน (ชื่อ, เวอร์ชัน, ไอคอน...)'), v: 'edit' },
       ],
-      { placeHolder: 'พบ app.yaml แล้ว', ignoreFocusOut: true },
+      { placeHolder: tr('app.yaml found', 'พบ app.yaml แล้ว'), ignoreFocusOut: true },
     );
     if (!pick) return;
     config = pick.v === 'use' ? old : await editConfig(dir, old);

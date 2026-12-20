@@ -2,7 +2,7 @@
   "name": "kidbright-uai-plus",
   "displayName": "Kidbright uAI Plus",
   "description": "Run Python code on Kidbright uAI Plus boards from VS Code: device discovery, run/stop, logs and live image preview.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "teerawut",
   "license": "MIT",
   "engines": {
@@ -52,11 +52,11 @@
     "viewsWelcome": [
       {
         "view": "kidbright.devices",
-        "contents": "กำลังค้นหา Kidbright uAI Plus ในวงแลนเดียวกัน...\n[ค้นหาอีกครั้ง](command:kidbright.scan)\n[เชื่อมต่อด้วย IP](command:kidbright.connectByIp)\n[เปิด/รันไฟล์จากเครื่อง](command:kidbright.fromPC)\n[ให้บอร์ดต่อ Wi-Fi ด้วย QR Code](command:kidbright.wifiQr)"
+        "contents": "%welcome.devices%"
       },
       {
         "view": "kidbright.files",
-        "contents": "เชื่อมต่อบอร์ดก่อนเพื่อดูและจัดการไฟล์บนบอร์ด\n[เชื่อมต่อบอร์ด](command:kidbright.connect)"
+        "contents": "%welcome.files%"
       }
     ],
     "commands": [
@@ -309,6 +309,12 @@
         "title": "Install Runtime",
         "category": "Kidbright uAI Plus",
         "icon": "$(package)"
+      },
+      {
+        "command": "kidbright.setLanguage",
+        "title": "Change Language / เปลี่ยนภาษา",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(globe)"
       }
     ],
     "menus": {
@@ -412,6 +418,11 @@
           "command": "kidbright.installRuntime",
           "when": "view == kidbright.devices && kidbright.connected",
           "group": "navigation@5"
+        },
+        {
+          "command": "kidbright.setLanguage",
+          "when": "view == kidbright.devices",
+          "group": "9_settings@1"
         }
       ],
       "view/item/context": [
@@ -632,7 +643,7 @@
         "kidbright.mdnsPrefix": {
           "type": "string",
           "default": "kidbright",
-          "description": "ชื่อนำหน้า (prefix) ของชื่อเครื่องที่ใช้ค้นหาผ่าน mDNS เช่น kidbright จะเจอ kidbright-xxxx.local ใส่หลายค่าคั่นด้วยจุลภาคได้ เช่น kidbright,kb"
+          "description": "%config.mdnsPrefix.description%"
         },
         "kidbright.imageFormat": {
           "type": "string",
@@ -642,34 +653,34 @@
             "off"
           ],
           "default": "jpeg",
-          "description": "รูปแบบภาพสดจากอุปกรณ์ (off = ไม่รับภาพ)"
+          "description": "%config.imageFormat.description%"
         },
         "kidbright.imageQuality": {
           "type": "integer",
           "default": 80,
           "minimum": 1,
           "maximum": 100,
-          "description": "คุณภาพ JPEG ของภาพสด (1-100)"
+          "description": "%config.imageQuality.description%"
         },
         "kidbright.autoShowPreview": {
           "type": "boolean",
           "default": true,
-          "description": "เปิดหน้าต่างภาพสดอัตโนมัติเมื่อกด Run"
+          "description": "%config.autoShowPreview.description%"
         },
         "kidbright.saveBeforeRun": {
           "type": "boolean",
           "default": true,
-          "description": "บันทึกไฟล์ก่อนรัน"
+          "description": "%config.saveBeforeRun.description%"
         },
         "kidbright.sshUser": {
           "type": "string",
           "default": "root",
-          "description": "ชื่อผู้ใช้ SSH ของบอร์ด (ค่าเริ่มต้น root)"
+          "description": "%config.sshUser.description%"
         },
         "kidbright.uploadDir": {
           "type": "string",
           "default": "/root/",
-          "description": "โฟลเดอร์ปลายทางบนอุปกรณ์สำหรับคำสั่ง Upload"
+          "description": "%config.uploadDir.description%"
         },
         "kidbright.projectExcludes": {
           "type": "array",
@@ -687,12 +698,12 @@
             "dist",
             "node_modules"
           ],
-          "description": "โฟลเดอร์ที่ไม่ต้องแพ็กตอน Run Project"
+          "description": "%config.projectExcludes.description%"
         },
         "kidbright.promptIntelliSense": {
           "type": "boolean",
           "default": true,
-          "description": "ถามว่าจะเปิด IntelliSense ของโมดูล maix เมื่อเจอ import maix"
+          "description": "%config.promptIntelliSense.description%"
         },
         "kidbright.examplesFolders": {
           "type": "array",
@@ -700,37 +711,47 @@
             "type": "string"
           },
           "default": [],
-          "description": "โฟลเดอร์ตัวอย่างเพิ่มเติมของคุณเอง (โฟลเดอร์ย่อย = หมวดหมู่, ไฟล์ .py = ตัวอย่าง, บรรทัดคอมเมนต์แรก = คำอธิบาย)"
+          "description": "%config.examplesFolders.description%"
         },
         "kidbright.sshPassword": {
           "type": "string",
           "default": "root",
-          "description": "รหัสผ่าน SSH/SFTP ของบอร์ด (ใช้กับ File Manager และ Terminal) ค่าเริ่มต้น root"
+          "description": "%config.sshPassword.description%"
         },
         "kidbright.showHiddenFiles": {
           "type": "boolean",
           "default": false,
-          "description": "แสดงไฟล์ที่ขึ้นต้นด้วยจุดใน File Manager"
+          "description": "%config.showHiddenFiles.description%"
         },
         "kidbright.autoSyncTime": {
           "type": "boolean",
           "default": true,
-          "description": "ตั้งเวลาบอร์ดอัตโนมัติเมื่อบอร์ดต่อ Wi-Fi ได้ (ใช้เวลาจากอินเทอร์เน็ต ถ้าไม่ได้จะใช้เวลาจากคอมพิวเตอร์)"
+          "description": "%config.autoSyncTime.description%"
         },
         "kidbright.rtcEnabled": {
           "type": "boolean",
           "default": true,
-          "description": "หลังตั้งเวลาบอร์ด ให้บันทึกเวลาลงชิป RTC BM8563 ด้วย (รอให้โปรแกรมที่รันอยู่หยุดก่อน)"
+          "description": "%config.rtcEnabled.description%"
         },
         "kidbright.rtcI2cBus": {
           "type": "integer",
           "default": 4,
-          "description": "หมายเลขบัส I2C ของชิป RTC BM8563"
+          "description": "%config.rtcI2cBus.description%"
         },
-        "kidbright.runtimeRepo": {
+        "kidbright.language": {
           "type": "string",
-          "default": "sipeed/MaixPy",
-          "description": "GitHub repo (owner/name) ที่ใช้หา runtime เวอร์ชันล่าสุดสำหรับปุ่ม Install Runtime"
+          "enum": [
+            "auto",
+            "en",
+            "th"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "English",
+            "ภาษาไทย"
+          ],
+          "default": "auto",
+          "description": "%config.language.description%"
         }
       }
     }

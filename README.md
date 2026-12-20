@@ -6,9 +6,9 @@
 ## ติดตั้ง
 1. เปิด VS Code ไปที่แถบ Extensions (Ctrl+Shift+X)
 2. กดปุ่ม `...` มุมขวาบน แล้วเลือก **Install from VSIX...**
-3. เลือกไฟล์ `kidbright-uai-plus-0.1.3.vsix` แล้วกด Reload ถ้า VS Code ถาม
+3. เลือกไฟล์ `kidbright-uai-plus-0.1.4.vsix` แล้วกด Reload ถ้า VS Code ถาม
 
-หรือใช้คำสั่ง: `code --install-extension kidbright-uai-plus-0.1.3.vsix`
+หรือใช้คำสั่ง: `code --install-extension kidbright-uai-plus-0.1.4.vsix`
 
 ## เริ่มใช้งาน
 1. ต่อคอมพิวเตอร์กับบอร์ด Kidbright uAI Plus ให้อยู่ในวงแลน/Wi-Fi เดียวกัน (หรือเสียบ USB ซึ่งจะได้ IP `10.131.x.1` ประมาณนี้)
@@ -73,11 +73,14 @@ QR สร้างในเครื่องโดยไม่ส่งข้�
 runtime คือชุดไลบรารีพื้นฐานที่แอปบนบอร์ดต้องใช้ ถ้าไม่ใช่เวอร์ชันล่าสุด โปรแกรมอาจรันไม่ได้หรือปิดเอง
 1. ให้บอร์ดต่อ Wi-Fi ที่ออกอินเทอร์เน็ตได้ก่อน (ปุ่ม 📡)
 2. กดปุ่ม 📦 **Install Runtime** บนแถบ Devices (หรือคลิกขวาที่บอร์ด) จะเห็นเวอร์ชัน runtime ที่อยู่บนบอร์ด
-3. เลือก **ติดตั้ง/อัปเดต runtime** extension จะสั่งแอป Settings บนบอร์ดให้ดาวน์โหลดและติดตั้งเอง แสดงผลสดในแท็บ Output หรือเลือก **ติดตั้ง runtime ใหม่ (บังคับ)** เพื่อลบเวอร์ชันเดิมแล้วติดตั้งใหม่ทั้งหมด
+3. เลือก **Install / Update Runtime** เพื่อให้บอร์ดดาวน์โหลดและติดตั้งเอง (แสดงผลสดในแท็บ Output) หรือ **Reinstall Runtime (force)** เพื่อลบเวอร์ชันเดิมแล้วติดตั้งใหม่ทั้งหมด
 
 ถ้าขึ้น `Request failed` ให้ตรวจว่าบอร์ดออกอินเทอร์เน็ตได้
 
-**ขั้นสูง:** ในเมนูเดียวกันมีตัวเลือกอัปเดตไลบรารี `maix` จาก GitHub release (คอมดาวน์โหลดแล้วส่งเข้าบอร์ด) ติดตั้งจากไฟล์ .whl หรือส่งไฟล์ runtime package ผ่านคำสั่งอัปเดตของบอร์ด
+## ภาษา (English / ไทย)
+ข้อความและเมนูของ extension มีทั้งภาษาอังกฤษและภาษาไทย ค่าเริ่มต้นจะตามภาษาของ VS Code
+เปลี่ยนระหว่างใช้งานได้ทันทีด้วยคำสั่ง **Kidbright uAI Plus: Change Language / เปลี่ยนภาษา** (อยู่ในเมนู `...` ของแถบ Devices) หรือตั้งค่า `kidbright.language` เป็น `auto` / `en` / `th`
+คำอธิบายในหน้า Settings จะเปลี่ยนตามภาษาของ VS Code เท่านั้น ส่วนหน้าต่าง Preview และ QR ที่เปิดค้างอยู่ให้ปิดแล้วเปิดใหม่
 
 ## ตัวอย่างโค้ด (Examples)
 แถบ **Examples** ใต้รายชื่ออุปกรณ์ มีตัวอย่าง 25 ตัว (ทดสอบกับบอร์ด KidBright uAI Plus) แบ่งหมวด Basic, Camera, Vision, AI, Hardware และ Communication (ส่งข้อความระหว่างบอร์ดด้วย UDP, TCP, MQTT)
@@ -110,7 +113,7 @@ runtime คือชุดไลบรารีพื้นฐานที่แ
 - `kidbright.sshUser`, `kidbright.sshPassword` บัญชีที่ใช้กับ File Manager และ Terminal (ค่าเริ่มต้น root/root)
 - `kidbright.showHiddenFiles` แสดงไฟล์ที่ขึ้นต้นด้วยจุด
 - `kidbright.uploadDir`, `kidbright.projectExcludes`
-- `kidbright.runtimeRepo` ที่มาของ runtime เวอร์ชันล่าสุดสำหรับปุ่ม Install Runtime
+- `kidbright.language` ภาษาของ extension (`auto` / `en` / `th`)
 
 ## ทิป
 - IntelliSense ของโมดูล `maix`: extension แถมไฟล์ stub ของไลบรารีบนบอร์ด (เวอร์ชัน 4.12.5) มาให้แล้ว เมื่อเปิดไฟล์ที่ `import maix` จะมีปุ่มถามให้เปิด หรือสั่ง **Kidbright uAI Plus: Enable maix IntelliSense** เอง (ต้องมี Python extension ของ Microsoft) ไม่ต้องติดตั้งไลบรารีเพิ่มในเครื่อง

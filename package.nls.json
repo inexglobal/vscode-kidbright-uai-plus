@@ -1,0 +1,21 @@
+{
+  "welcome.devices": "Searching for Kidbright uAI Plus on the local network...\n[Search again](command:kidbright.scan)\n[Connect by IP](command:kidbright.connectByIp)\n[Open/Run files from PC](command:kidbright.fromPC)\n[Put the board on Wi-Fi with a QR code](command:kidbright.wifiQr)",
+  "welcome.files": "Connect a board to see and manage its files\n[Connect board](command:kidbright.connect)",
+  "config.mdnsPrefix.description": "Hostname prefix used to find boards over mDNS, e.g. kidbright finds kidbright-xxxx.local. Several values separated by commas, e.g. kidbright,kb",
+  "config.imageFormat.description": "Live image format from the device (off = no images)",
+  "config.imageQuality.description": "JPEG quality of the live image (1-100)",
+  "config.autoShowPreview.description": "Open the live image panel automatically on Run",
+  "config.saveBeforeRun.description": "Save the file before running",
+  "config.sshUser.description": "Board SSH user name (default root)",
+  "config.uploadDir.description": "Destination folder on the device for the Upload command",
+  "config.projectExcludes.description": "Folders not packed on Run Project",
+  "config.promptIntelliSense.description": "Ask to enable maix IntelliSense when a file imports maix",
+  "config.examplesFolders.description": "Your own extra example folders (subfolder = category, .py file = example, first comment line = description)",
+  "config.sshPassword.description": "Board SSH/SFTP password (used by File Manager and Terminal), default root",
+  "config.showHiddenFiles.description": "Show dot files in File Manager",
+  "config.autoSyncTime.description": "Set the board clock automatically when the board joins Wi-Fi (internet time, or the PC clock if that fails)",
+  "config.rtcEnabled.description": "After setting the board clock, also save it to the BM8563 RTC chip (waits for a running program to stop)",
+  "config.rtcI2cBus.description": "I2C bus number of the BM8563 RTC chip",
+  "config.language.description": "Language of messages and menus. auto = follow the VS Code display language. Changes apply right away",
+  "config.language.auto": "Follow the VS Code display language"
+}

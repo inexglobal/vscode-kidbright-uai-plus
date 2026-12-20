@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { MaixDevice } from './device';
 import { ImageFormat } from './protocol';
+import { tr } from './i18n';
 
 /** Webview panel that shows the live image stream from the device. */
 export class PreviewPanel {
@@ -100,7 +101,7 @@ export class PreviewPanel {
   private async saveSnapshot() {
     const f = this.lastFrame;
     if (!f) {
-      vscode.window.showWarningMessage('ยังไม่มีภาพจากบอร์ด รันโปรแกรมที่แสดงภาพก่อน');
+      vscode.window.showWarningMessage(tr('No image from the board yet. Run a program that shows images first', 'ยังไม่มีภาพจากบอร์ด รันโปรแกรมที่แสดงภาพก่อน'));
       return;
     }
     const ext = f.type === 'png' ? 'png' : 'jpg';
@@ -111,12 +112,12 @@ export class PreviewPanel {
     const uri = await vscode.window.showSaveDialog({
       defaultUri: vscode.Uri.file(path.join(dir, name)),
       filters: ext === 'png' ? { 'PNG image': ['png'] } : { 'JPEG image': ['jpg', 'jpeg'] },
-      title: 'บันทึกภาพจากบอร์ด',
+      title: tr('Save image from board', 'บันทึกภาพจากบอร์ด'),
     });
     if (!uri) return;
     fs.writeFileSync(uri.fsPath, f.data);
     PreviewPanel.lastSaveDir = path.dirname(uri.fsPath);
-    const open = await vscode.window.showInformationMessage(`บันทึกภาพแล้ว: ${path.basename(uri.fsPath)}`, 'เปิดดู');
+    const open = await vscode.window.showInformationMessage(tr(`Image saved: ${path.basename(uri.fsPath)}`, `บันทึกภาพแล้ว: ${path.basename(uri.fsPath)}`), tr('Open', 'เปิดดู'));
     if (open) vscode.commands.executeCommand('vscode.open', uri);
   }
 
@@ -152,8 +153,8 @@ export class PreviewPanel {
   <span id="res"></span><span id="fps"></span>
   <label>Format <select id="fmt"><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="off">Off</option></select></label>
   <label>Q <input id="q" type="number" min="1" max="100" style="width:48px"></label>
-  <button id="save" title="บันทึกภาพปัจจุบันเป็นไฟล์">📷 Save</button>
-  <button id="run" title="รันไฟล์ที่เปิดอยู่ (F5)">▶ Run</button><button id="runp" title="รันทั้งโปรเจกต์ที่มี main.py (F6)">▶ Project</button><button id="stop">■ Stop</button>
+  <button id="save" title="${tr('Save the current image to a file', 'บันทึกภาพปัจจุบันเป็นไฟล์')}">📷 Save</button>
+  <button id="run" title="${tr('Run the open file (F5)', 'รันไฟล์ที่เปิดอยู่ (F5)')}">▶ Run</button><button id="runp" title="${tr('Run the whole project with main.py (F6)', 'รันทั้งโปรเจกต์ที่มี main.py (F6)')}">▶ Project</button><button id="stop">■ Stop</button>
 </header>
 <main><canvas id="c"></canvas><div id="empty">No image yet.<br>Run a program that uses <code>maix.display</code> to see frames here.</div></main>
 <script nonce="${nonce}">

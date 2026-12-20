@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { tr } from './i18n';
 
 /**
  * Example code browser.
@@ -79,7 +80,7 @@ export class ExamplesProvider implements vscode.TreeDataProvider<ExampleItem> {
       for (const dir of this.userFolders()) {
         const it = new ExampleItem('source', dir, false, path.basename(dir), vscode.TreeItemCollapsibleState.Collapsed);
         it.iconPath = new vscode.ThemeIcon('folder-library');
-        it.description = fs.existsSync(dir) ? 'ของฉัน' : 'ไม่พบโฟลเดอร์';
+        it.description = fs.existsSync(dir) ? tr('Mine', 'ของฉัน') : tr('Folder not found', 'ไม่พบโฟลเดอร์');
         it.tooltip = dir;
         it.contextValue = 'exampleSource';
         items.push(it);
@@ -98,7 +99,7 @@ export class ExamplesProvider implements vscode.TreeDataProvider<ExampleItem> {
         const it = new ExampleItem('project', p, builtin, prettyName(d.name), vscode.TreeItemCollapsibleState.None);
         const desc = firstComment(path.join(p, 'main.py'));
         it.description = desc;
-        it.tooltip = `${desc}\n\nโปรเจกต์หลายไฟล์ (${d.name}/main.py)`;
+        it.tooltip = tr(`${desc}\n\nMulti-file project (${d.name}/main.py)`, `${desc}\n\nโปรเจกต์หลายไฟล์ (${d.name}/main.py)`);
         it.iconPath = new vscode.ThemeIcon('project');
         it.contextValue = 'example';
         it.command = { command: 'kidbright.openExample', title: 'Open Example', arguments: [it] };
@@ -148,7 +149,7 @@ export async function copyProject(item: ExampleItem) {
   const base = vscode.workspace.workspaceFolders?.[0]?.uri;
   const pick = await vscode.window.showOpenDialog({
     canSelectFolders: true, canSelectFiles: false, defaultUri: base,
-    openLabel: 'คัดลอกโปรเจกต์มาที่นี่', title: `เลือกโฟลเดอร์ที่จะคัดลอกโปรเจกต์ "${item.label}" ไปไว้`,
+    openLabel: tr('Copy project here', 'คัดลอกโปรเจกต์มาที่นี่'), title: tr(`Choose a folder to copy the project "${item.label}" into`, `เลือกโฟลเดอร์ที่จะคัดลอกโปรเจกต์ "${item.label}" ไปไว้`),
   });
   if (!pick?.[0]) return;
   let dest = path.join(pick[0].fsPath, name);
@@ -157,10 +158,10 @@ export async function copyProject(item: ExampleItem) {
   await vscode.window.showTextDocument(vscode.Uri.file(path.join(dest, 'main.py')), { preview: false });
   const inWorkspace = (vscode.workspace.workspaceFolders ?? []).some((f) => dest.startsWith(f.uri.fsPath + path.sep));
   if (!inWorkspace) {
-    const open = await vscode.window.showInformationMessage(`คัดลอกโปรเจกต์ไปที่ ${dest} แล้ว`, 'เปิดโฟลเดอร์นี้ใน VS Code');
+    const open = await vscode.window.showInformationMessage(tr(`Project copied to ${dest}`, `คัดลอกโปรเจกต์ไปที่ ${dest} แล้ว`), tr('Open this folder in VS Code', 'เปิดโฟลเดอร์นี้ใน VS Code'));
     if (open) await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dest));
   } else {
-    vscode.window.showInformationMessage(`คัดลอกโปรเจกต์ไปที่ ${dest} แล้ว กด Run Project เพื่อรันทั้งโปรเจกต์`);
+    vscode.window.showInformationMessage(tr(`Project copied to ${dest}. Press Run Project to run the whole project`, `คัดลอกโปรเจกต์ไปที่ ${dest} แล้ว กด Run Project เพื่อรันทั้งโปรเจกต์`));
   }
 }
 
@@ -170,7 +171,7 @@ export async function copyExample(item: ExampleItem) {
   const uri = await vscode.window.showSaveDialog({
     defaultUri: vscode.Uri.file(path.join(base, path.basename(item.fsPath))),
     filters: { Python: ['py'] },
-    title: 'บันทึกตัวอย่างเป็นไฟล์ของฉัน',
+    title: tr('Save example as my file', 'บันทึกตัวอย่างเป็นไฟล์ของฉัน'),
   });
   if (!uri) return;
   fs.copyFileSync(item.fsPath, uri.fsPath);
@@ -178,7 +179,7 @@ export async function copyExample(item: ExampleItem) {
 }
 
 export async function addExamplesFolder(provider: ExamplesProvider) {
-  const pick = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, title: 'เลือกโฟลเดอร์ที่เก็บตัวอย่าง (.py)' });
+  const pick = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, title: tr('Choose a folder of examples (.py)', 'เลือกโฟลเดอร์ที่เก็บตัวอย่าง (.py)') });
   if (!pick?.[0]) return;
   const cfg = vscode.workspace.getConfiguration('kidbright');
   const list = cfg.get<string[]>('examplesFolders') ?? [];

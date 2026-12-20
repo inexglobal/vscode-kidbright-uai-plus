@@ -1,0 +1,21 @@
+{
+  "welcome.devices": "กำลังค้นหา Kidbright uAI Plus ในวงแลนเดียวกัน...\n[ค้นหาอีกครั้ง](command:kidbright.scan)\n[เชื่อมต่อด้วย IP](command:kidbright.connectByIp)\n[เปิด/รันไฟล์จากเครื่อง](command:kidbright.fromPC)\n[ให้บอร์ดต่อ Wi-Fi ด้วย QR Code](command:kidbright.wifiQr)",
+  "welcome.files": "เชื่อมต่อบอร์ดก่อนเพื่อดูและจัดการไฟล์บนบอร์ด\n[เชื่อมต่อบอร์ด](command:kidbright.connect)",
+  "config.mdnsPrefix.description": "ชื่อนำหน้า (prefix) ของชื่อเครื่องที่ใช้ค้นหาผ่าน mDNS เช่น kidbright จะเจอ kidbright-xxxx.local ใส่หลายค่าคั่นด้วยจุลภาคได้ เช่น kidbright,kb",
+  "config.imageFormat.description": "รูปแบบภาพสดจากอุปกรณ์ (off = ไม่รับภาพ)",
+  "config.imageQuality.description": "คุณภาพ JPEG ของภาพสด (1-100)",
+  "config.autoShowPreview.description": "เปิดหน้าต่างภาพสดอัตโนมัติเมื่อกด Run",
+  "config.saveBeforeRun.description": "บันทึกไฟล์ก่อนรัน",
+  "config.sshUser.description": "ชื่อผู้ใช้ SSH ของบอร์ด (ค่าเริ่มต้น root)",
+  "config.uploadDir.description": "โฟลเดอร์ปลายทางบนอุปกรณ์สำหรับคำสั่ง Upload",
+  "config.projectExcludes.description": "โฟลเดอร์ที่ไม่ต้องแพ็กตอน Run Project",
+  "config.promptIntelliSense.description": "ถามว่าจะเปิด IntelliSense ของโมดูล maix เมื่อเจอ import maix",
+  "config.examplesFolders.description": "โฟลเดอร์ตัวอย่างเพิ่มเติมของคุณเอง (โฟลเดอร์ย่อย = หมวดหมู่, ไฟล์ .py = ตัวอย่าง, บรรทัดคอมเมนต์แรก = คำอธิบาย)",
+  "config.sshPassword.description": "รหัสผ่าน SSH/SFTP ของบอร์ด (ใช้กับ File Manager และ Terminal) ค่าเริ่มต้น root",
+  "config.showHiddenFiles.description": "แสดงไฟล์ที่ขึ้นต้นด้วยจุดใน File Manager",
+  "config.autoSyncTime.description": "ตั้งเวลาบอร์ดอัตโนมัติเมื่อบอร์ดต่อ Wi-Fi ได้ (ใช้เวลาจากอินเทอร์เน็ต ถ้าไม่ได้จะใช้เวลาจากคอมพิวเตอร์)",
+  "config.rtcEnabled.description": "หลังตั้งเวลาบอร์ด ให้บันทึกเวลาลงชิป RTC BM8563 ด้วย (รอให้โปรแกรมที่รันอยู่หยุดก่อน)",
+  "config.rtcI2cBus.description": "หมายเลขบัส I2C ของชิป RTC BM8563",
+  "config.language.description": "ภาษาของข้อความและเมนู auto = ตามภาษาของ VS Code เปลี่ยนแล้วมีผลทันที",
+  "config.language.auto": "ตามภาษาของ VS Code"
+}

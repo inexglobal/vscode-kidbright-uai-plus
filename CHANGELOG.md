@@ -1,4 +1,7 @@
 # Changelog
+## 0.1.4
+- Install Runtime menu trimmed to two items: Install / Update Runtime and Reinstall Runtime (force).
+- English and Thai UI. Follows the VS Code display language by default; switch any time with "Change Language / เปลี่ยนภาษา" (Devices bar `...` menu) or the `kidbright.language` setting (auto / en / th). Settings descriptions localized via package.nls.
 ## 0.1.3
 - Install Runtime now runs the board's own installer (Settings app `install_runtime`, board needs internet) with live output; "force reinstall" deletes /maixapp/maixcam_lib.version first. Shows the installed runtime version. Warns and offers Wi-Fi setup when the board is offline. Library (.whl) options moved under "advanced".
 ## 0.1.2
