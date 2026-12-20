@@ -81,7 +81,7 @@ export async function checkRtcBoot(ssh: SshManager, host: string): Promise<RtcBo
   const out = await ssh.exec(
     host,
     `if [ ! -f ${RTC_INIT} ]; then echo RTCBOOT_MISSING; ` +
-      `elif grep -q maixcam_pro ${RTC_INIT} || grep -q MaixCAM-Pro /boot/board 2>/dev/null; then echo RTCBOOT_OK; ` +
+      `elif grep -qE 'KidBright-uAi-Plus|maixcam_pro' ${RTC_INIT} || grep -q MaixCAM-Pro /boot/board 2>/dev/null; then echo RTCBOOT_OK; ` +
       `else echo RTCBOOT_FIX; fi`,
   );
   if (out.includes('RTCBOOT_OK')) return 'ok';
@@ -89,13 +89,14 @@ export async function checkRtcBoot(ssh: SshManager, host: string): Promise<RtcBo
   return 'missing';
 }
 
-/** Let S05rtc also run on boards whose /boot/board has id=maixcam_pro. Keeps a backup as S05rtc.orig. */
+/** Let S05rtc also run on boards named KidBright-uAi-Plus in /boot/board. Keeps a backup as S05rtc.orig. */
 export async function enableRtcBoot(ssh: SshManager, host: string): Promise<RtcResult> {
   const out = await ssh.exec(
     host,
     `[ -f ${RTC_INIT}.orig ] || cp ${RTC_INIT} ${RTC_INIT}.orig; ` +
-      `sed -i 's#grep -q "MaixCAM-Pro" /boot/board#grep -qE "MaixCAM-Pro|^id=maixcam_pro" /boot/board#' ${RTC_INIT}; ` +
-      `sync; grep -q maixcam_pro ${RTC_INIT} && echo RTCBOOT_DONE`,
+      `sed -i -e 's#grep -qE "MaixCAM-Pro|^id=maixcam_pro" /boot/board#grep -q "MaixCAM-Pro" /boot/board#' ` +
+      `-e 's#grep -q "MaixCAM-Pro" /boot/board#grep -qE "MaixCAM-Pro|KidBright-uAi-Plus" /boot/board#' ${RTC_INIT}; ` +
+      `sync; grep -q KidBright-uAi-Plus ${RTC_INIT} && echo RTCBOOT_DONE`,
   );
   return out.includes('RTCBOOT_DONE')
     ? { ok: true, message: 'ok' }
