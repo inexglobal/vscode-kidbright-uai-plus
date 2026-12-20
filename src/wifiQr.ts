@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
 import QRCode from 'qrcode';
+import { WifiNetwork, WifiSecurity } from './wifiScan';
 
 /** Escape per the WIFI: QR convention (same format phones use to share Wi-Fi). */
 const esc = (s: string) => s.replace(/([\\;,:"])/g, '\\$1');
@@ -29,37 +30,120 @@ let panel: vscode.WebviewPanel | undefined;
 export interface WifiCreds {
   ssid: string;
   password: string;
-  security: 'WPA' | 'WEP' | 'nopass';
+  security: WifiSecurity;
 }
 
-export async function askWifi(): Promise<WifiCreds | undefined> {
-  const ssid = await vscode.window.showInputBox({
+export type WifiScanner = () => Promise<{ list: WifiNetwork[]; source: string }>;
+
+const bars = (p: number) => (p >= 75 ? '▂▄▆█' : p >= 50 ? '▂▄▆_' : p >= 25 ? '▂▄__' : '▂___');
+const secLabel: Record<WifiSecurity, string> = { WPA: 'WPA/WPA2', WEP: 'WEP', nopass: 'ไม่มีรหัสผ่าน' };
+
+interface NetItem extends vscode.QuickPickItem {
+  net?: WifiNetwork;
+  manual?: boolean;
+}
+
+/** Show the Wi-Fi networks found by the scanner and let the user pick one (or type a name). */
+async function pickNetwork(scan: WifiScanner, pcSsid?: string): Promise<{ ssid: string; security?: WifiSecurity } | undefined> {
+  const qp = vscode.window.createQuickPick<NetItem>();
+  qp.title = 'เลือก Wi-Fi ให้บอร์ด';
+  qp.placeholder = 'กำลังค้นหา Wi-Fi...';
+  qp.ignoreFocusOut = true;
+  qp.matchOnDescription = true;
+  const refresh: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('refresh'), tooltip: 'ค้นหาใหม่' };
+  qp.buttons = [refresh];
+  const manual: NetItem = { label: '$(edit) พิมพ์ชื่อ Wi-Fi เอง', description: 'สำหรับ Wi-Fi ที่ซ่อนชื่อ หรือไม่อยู่ในรายการ', manual: true, alwaysShow: true };
+
+  const load = async () => {
+    qp.busy = true;
+    qp.items = [manual];
+    try {
+      const { list, source } = await scan();
+      const items: NetItem[] = list.map((n) => ({
+        label: `${n.security === 'nopass' ? '$(unlock)' : '$(lock)'} ${n.ssid}`,
+        description: [
+          `${bars(n.signal)} ${n.signal}%`,
+          secLabel[n.security],
+          n.freq === -1 ? '2.4/5 GHz' : n.freq ? (n.freq >= 4900 ? '5 GHz' : '2.4 GHz') : '',
+          n.ssid === pcSsid ? 'PC ใช้อยู่' : '',
+        ].filter(Boolean).join(' · '),
+        net: n,
+      }));
+      qp.items = [...items, manual];
+      const cur = items.find((i) => i.net?.ssid === pcSsid);
+      if (cur) qp.activeItems = [cur];
+      qp.placeholder = list.length ? `พบ ${list.length} เครือข่าย (ค้นหาจาก${source}) เลือก Wi-Fi ที่จะให้บอร์ดเชื่อมต่อ` : `ไม่พบ Wi-Fi จาก${source} กด ⟳ เพื่อค้นหาใหม่ หรือพิมพ์ชื่อเอง`;
+    } catch (e) {
+      qp.placeholder = `ค้นหา Wi-Fi ไม่สำเร็จ (${e instanceof Error ? e.message : e}) พิมพ์ชื่อเองได้`;
+    } finally {
+      qp.busy = false;
+    }
+  };
+
+  const picked = await new Promise<NetItem | undefined>((resolve) => {
+    qp.onDidTriggerButton((b) => b === refresh && load());
+    qp.onDidAccept(() => {
+      resolve(qp.selectedItems[0]);
+      qp.hide();
+    });
+    qp.onDidHide(() => {
+      resolve(undefined);
+      qp.dispose();
+    });
+    qp.show();
+    load();
+  });
+  if (!picked) return;
+  if (picked.net) return { ssid: picked.net.ssid, security: picked.net.security };
+  const typed = await vscode.window.showInputBox({
     prompt: 'ชื่อ Wi-Fi (SSID) ที่จะให้บอร์ดเชื่อมต่อ',
-    value: (await currentSsid()) ?? '',
+    value: pcSsid ?? '',
     ignoreFocusOut: true,
     validateInput: (v) => (v ? undefined : 'ใส่ชื่อ Wi-Fi'),
   });
-  if (!ssid) return;
-  const sec = await vscode.window.showQuickPick(
-    [
-      { label: 'WPA/WPA2/WPA3', v: 'WPA' as const, description: 'ทั่วไป (แนะนำ)' },
-      { label: 'ไม่มีรหัสผ่าน', v: 'nopass' as const },
-      { label: 'WEP', v: 'WEP' as const, description: 'รุ่นเก่า' },
-    ],
-    { placeHolder: 'ชนิดความปลอดภัยของ Wi-Fi', ignoreFocusOut: true },
-  );
-  if (!sec) return;
+  return typed ? { ssid: typed } : undefined;
+}
+
+export async function askWifi(scan?: WifiScanner): Promise<WifiCreds | undefined> {
+  const pcSsid = await currentSsid();
+  let ssid: string | undefined;
+  let security: WifiSecurity | undefined;
+  if (scan) {
+    const r = await pickNetwork(scan, pcSsid);
+    if (!r) return;
+    ({ ssid, security } = r);
+  } else {
+    ssid = await vscode.window.showInputBox({
+      prompt: 'ชื่อ Wi-Fi (SSID) ที่จะให้บอร์ดเชื่อมต่อ',
+      value: pcSsid ?? '',
+      ignoreFocusOut: true,
+      validateInput: (v) => (v ? undefined : 'ใส่ชื่อ Wi-Fi'),
+    });
+    if (!ssid) return;
+  }
+  if (!security) {
+    const sec = await vscode.window.showQuickPick(
+      [
+        { label: 'WPA/WPA2/WPA3', v: 'WPA' as const, description: 'ทั่วไป (แนะนำ)' },
+        { label: 'ไม่มีรหัสผ่าน', v: 'nopass' as const },
+        { label: 'WEP', v: 'WEP' as const, description: 'รุ่นเก่า' },
+      ],
+      { placeHolder: 'ชนิดความปลอดภัยของ Wi-Fi', ignoreFocusOut: true },
+    );
+    if (!sec) return;
+    security = sec.v;
+  }
   let password = '';
-  if (sec.v !== 'nopass') {
+  if (security !== 'nopass') {
     const p = await vscode.window.showInputBox({ prompt: `รหัสผ่าน Wi-Fi "${ssid}"`, password: true, ignoreFocusOut: true });
     if (p === undefined) return;
     password = p;
   }
-  return { ssid, password, security: sec.v };
+  return { ssid, password, security };
 }
 
-export async function showWifiQr(creds?: WifiCreds) {
-  creds ??= await askWifi();
+export async function showWifiQr(creds?: WifiCreds, scan?: WifiScanner) {
+  creds ??= await askWifi(scan);
   if (!creds) return;
   const { ssid, password, security } = creds;
   const payload = wifiPayload(ssid, password, security);

@@ -1,4 +1,6 @@
 # Changelog
+## 0.1.1
+- Wi-Fi setup shows a list of nearby networks to pick from (scanned by the connected board, or by the PC on Windows), with signal, security and band; refresh button; type a name for hidden networks. Security type is filled in automatically.
 ## 0.1.0
 First release.
 - Find Kidbright uAI Plus boards on the local network (mDNS, `kidbright-xxxx.local`) or connect by IP.

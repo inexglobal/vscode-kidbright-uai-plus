@@ -2,7 +2,7 @@
   "name": "kidbright-uai-plus",
   "displayName": "Kidbright uAI Plus",
   "description": "Run Python code on Kidbright uAI Plus boards from VS Code: device discovery, run/stop, logs and live image preview.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "teerawut",
   "license": "MIT",
   "engines": {

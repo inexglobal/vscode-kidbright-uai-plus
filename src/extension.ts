@@ -11,7 +11,8 @@ import { SshManager, sshErrorMessage } from './ssh';
 import { BoardFileSystem, SCHEME, boardUri } from './boardFs';
 import { BoardFilesProvider, registerFileManager } from './fileExplorer';
 import { openBoardTerminal } from './boardTerminal';
-import { showWifiQr, askWifi } from './wifiQr';
+import { showWifiQr, askWifi, WifiScanner } from './wifiQr';
+import { scanOnBoard, scanOnPc } from './wifiScan';
 import { WifiMonitor, connectBoardWifi } from './wifiStatus';
 import { syncBoardTime, writeRtc, readRtcToSystem } from './timeSync';
 import { ExampleItem, ExamplesProvider, addExamplesFolder, copyExample, firstComment, openExample } from './examples';
@@ -506,10 +507,23 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (st === 'disconnected') timeSyncedFor = '';
   });
 
+  /** Wi-Fi list: scanned by the connected board, or by the PC (Windows) when no board is connected. */
+  const wifiScanner: WifiScanner = async () => {
+    if (device.isConnected) {
+      try {
+        const list = await scanOnBoard(ssh, device.ip);
+        if (list.length) return { list, source: 'บอร์ด' };
+      } catch {
+        /* fall back to the PC */
+      }
+    }
+    return { list: await scanOnPc(), source: 'คอมพิวเตอร์' };
+  };
+
   /** Send SSID/password to the connected board and join directly (no QR scan). */
   const wifiConnectDirect = async (creds?: Awaited<ReturnType<typeof askWifi>>) => {
     if (!(await ensureConnected())) return;
-    creds ??= await askWifi();
+    creds ??= await askWifi(wifiScanner);
     if (!creds) return;
     const host = device.ip;
     if (wifi.info.connected && wifi.info.ip === host) {
@@ -550,7 +564,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     if (!pick) return;
     if (pick.v === 'direct') await wifiConnectDirect();
-    else await showWifiQr();
+    else await showWifiQr(undefined, wifiScanner);
   };
   ctx.subscriptions.push(
     vscode.commands.registerCommand('kidbright.syncTime', async () => {
