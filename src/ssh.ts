@@ -49,14 +49,19 @@ export class SshManager {
     );
   }
 
-  async exec(host: string, command: string): Promise<string> {
+  async exec(host: string, command: string, onData?: (text: string) => void): Promise<string> {
     const { client } = await this.get(host);
     return new Promise((resolve, reject) =>
       client.exec(command, (err, ch) => {
         if (err) return reject(err);
         let out = '';
-        ch.on('data', (d: Buffer) => (out += d.toString()));
-        ch.stderr.on('data', (d: Buffer) => (out += d.toString()));
+        const add = (d: Buffer) => {
+          const t = d.toString();
+          out += t;
+          onData?.(t);
+        };
+        ch.on('data', add);
+        ch.stderr.on('data', add);
         ch.on('close', () => resolve(out));
       }),
     );

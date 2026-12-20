@@ -14,7 +14,7 @@ import { openBoardTerminal } from './boardTerminal';
 import { showWifiQr, askWifi, WifiScanner } from './wifiQr';
 import { scanOnBoard, scanOnPc } from './wifiScan';
 import { boardRuntimeVersion, latestRelease, download, installWheel, ReleaseWheel } from './runtime';
-import { WifiMonitor, connectBoardWifi } from './wifiStatus';
+import { WifiMonitor, connectBoardWifi, readWifi } from './wifiStatus';
 import { syncBoardTime, writeRtc, readRtcToSystem } from './timeSync';
 import { ExampleItem, ExamplesProvider, addExamplesFolder, copyExample, firstComment, openExample } from './examples';
 import { ImageFormat } from './protocol';
@@ -407,43 +407,98 @@ const cmpVer = (a: string, b: string) => {
   return 0;
 };
 
+const RUNTIME_VERSION_FILE = '/maixapp/maixcam_lib.version';
+
 async function installRuntime() {
   const host = await boardHost();
   if (!host) return;
-  const repo = cfg().get<string>('runtimeRepo', 'sipeed/MaixPy');
-  const [cur, latest] = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: 'กำลังตรวจเวอร์ชัน runtime...' },
-    () =>
-      Promise.all([
-        boardRuntimeVersion(ssh, host).catch(() => undefined),
-        latestRelease(repo).catch((e) => {
-          output.append(`[runtime] check latest failed: ${e instanceof Error ? e.message : e}\n`);
-          return [] as ReleaseWheel[];
-        }),
-      ]),
-  );
-  const newest = latest[0];
-  type Item = vscode.QuickPickItem & { v: 'latest' | 'whl' | 'pkg' };
-  const items: Item[] = [];
-  if (newest)
-    items.push({
-      label: `$(cloud-download) ติดตั้งเวอร์ชันล่าสุด v${newest.version}`,
-      description: cur && cmpVer(newest.version, cur) <= 0 ? 'บอร์ดเป็นเวอร์ชันล่าสุดแล้ว (ติดตั้งซ้ำได้)' : 'ดาวน์โหลดผ่านคอมแล้วส่งเข้าบอร์ด บอร์ดไม่ต้องต่อเน็ต',
-      v: 'latest',
-    });
-  items.push({ label: '$(file-zip) ติดตั้งจากไฟล์ .whl ในเครื่อง', description: 'สำหรับเวอร์ชันที่ดาวน์โหลดเก็บไว้ หรือเวอร์ชันเก่า', v: 'whl' });
-  items.push({ label: '$(file-binary) ส่งไฟล์ runtime package เข้าบอร์ด', description: 'ใช้คำสั่งอัปเดตของบอร์ดเอง (ต้องเชื่อมต่อบอร์ด)', v: 'pkg' });
+  const info = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'กำลังอ่านเวอร์ชัน runtime...' }, async () => {
+    const [rt, lib] = await Promise.all([
+      ssh.exec(host, `cat ${RUNTIME_VERSION_FILE} 2>/dev/null`).then((t) => t.trim().split('\n')[0] || undefined).catch(() => undefined),
+      boardRuntimeVersion(ssh, host).catch(() => undefined),
+    ]);
+    return { rt, lib };
+  });
+  type Item = vscode.QuickPickItem & { v?: 'board' | 'force' | 'latest' | 'whl' | 'pkg' };
+  const items: Item[] = [
+    { label: '$(cloud-download) ติดตั้ง/อัปเดต runtime', description: 'แนะนำ · บอร์ดต้องต่ออินเทอร์เน็ต', detail: 'สั่งแอป Settings บนบอร์ดให้ติดตั้ง runtime เวอร์ชันล่าสุด (ถ้าเป็นเวอร์ชันล่าสุดอยู่แล้วจะข้ามไป)', v: 'board' },
+    { label: '$(sync) ติดตั้ง runtime ใหม่ (บังคับ)', description: 'บอร์ดต้องต่ออินเทอร์เน็ต', detail: 'ลบไฟล์เวอร์ชันเดิมก่อน แล้วติดตั้งใหม่ทั้งหมด ใช้เมื่อโปรแกรมรันไม่ได้หรือปิดเอง', v: 'force' },
+    { label: 'ขั้นสูง: ไลบรารี maix', kind: vscode.QuickPickItemKind.Separator },
+    { label: '$(package) อัปเดตไลบรารี maix เวอร์ชันล่าสุดจาก GitHub', description: 'คอมดาวน์โหลดแล้วส่งเข้าบอร์ด', v: 'latest' },
+    { label: '$(file-zip) ติดตั้งไลบรารี maix จากไฟล์ .whl', v: 'whl' },
+    { label: '$(file-binary) ส่งไฟล์ runtime package ผ่านคำสั่งอัปเดตของบอร์ด', v: 'pkg' },
+  ];
   const pick = await vscode.window.showQuickPick(items, {
     title: 'Install Runtime',
-    placeHolder: `runtime บนบอร์ดตอนนี้: ${cur ? 'v' + cur : 'ไม่ทราบ (อ่านไม่ได้)'}${newest ? ` · ล่าสุด v${newest.version}` : ''}`,
+    placeHolder: `runtime บนบอร์ด: ${info.rt ?? 'ยังไม่ได้ติดตั้ง'} · ไลบรารี maix: ${info.lib ? 'v' + info.lib : 'ไม่ทราบ'}`,
+    matchOnDetail: true,
   });
-  if (!pick) return;
-
+  if (!pick?.v) return;
+  if (pick.v === 'board' || pick.v === 'force') return installRuntimeOnBoard(host, pick.v === 'force');
   if (pick.v === 'pkg') return installRuntimePackage();
+  return installMaixWheel(host, pick.v);
+}
 
+/** Same as the board's install_runtime tool: run the Settings app with `install_runtime` (downloads on the board). */
+async function installRuntimeOnBoard(host: string, force: boolean) {
+  const net = await readWifi(ssh, host).catch(() => undefined);
+  if (!net?.connected) {
+    const a = await vscode.window.showWarningMessage(
+      'บอร์ดยังไม่ได้ต่อ Wi-Fi การติดตั้ง runtime ต้องใช้อินเทอร์เน็ตบนบอร์ด',
+      { modal: true },
+      'เชื่อมต่อ Wi-Fi ก่อน',
+      'ลองติดตั้งเลย',
+    );
+    if (a === 'เชื่อมต่อ Wi-Fi ก่อน') return vscode.commands.executeCommand('kidbright.wifiConnectDirect');
+    if (a !== 'ลองติดตั้งเลย') return;
+  }
+  if (device.state === 'running') device.stop();
+  output.show(true);
+  output.append(`\n> Installing runtime on ${host}${force ? ' (force reinstall)' : ''}...\n`);
+  const cmd = [
+    force ? `rm -f ${RUNTIME_VERSION_FILE}` : 'true',
+    'chmod +x /maixapp/apps/settings/settings',
+    '/maixapp/apps/settings/settings install_runtime',
+  ].join(' && ') + '; echo "RT_EXIT $?"';
+  try {
+    const out = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'บอร์ดกำลังติดตั้ง runtime (ห้ามปิดบอร์ด)...' },
+      () => ssh.exec(host, cmd, (t) => output.append(t.replace(/RT_EXIT \d+\s*$/, ''))),
+    );
+    const code = Number(/RT_EXIT (\d+)/.exec(out)?.[1] ?? -1);
+    if (code !== 0) {
+      vscode.window.showErrorMessage(`ติดตั้ง runtime ไม่สำเร็จ (error ${code}) ตรวจว่าบอร์ดต่ออินเทอร์เน็ตได้ แล้วดูรายละเอียดในแท็บ Output`);
+      return;
+    }
+    const v = (await ssh.exec(host, `cat ${RUNTIME_VERSION_FILE} 2>/dev/null`).catch(() => '')).trim().split('\n')[0];
+    output.append(`Install runtime success${v ? ` (${v})` : ''}\n`);
+    vscode.window.showInformationMessage(`ติดตั้ง runtime สำเร็จ${v ? ` (${v})` : ''}`);
+  } catch (e) {
+    vscode.window.showErrorMessage(`ติดตั้ง runtime ไม่สำเร็จ: ${sshErrorMessage(e)}`);
+  }
+}
+
+/** Advanced: install the maix Python library from a GitHub release or a local .whl. */
+async function installMaixWheel(host: string, mode: 'latest' | 'whl') {
+  let latest: ReleaseWheel[] = [];
+  if (mode === 'latest') {
+    const repo = cfg().get<string>('runtimeRepo', 'sipeed/MaixPy');
+    try {
+      latest = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'กำลังหาเวอร์ชันล่าสุด...' }, () => latestRelease(repo));
+    } catch (e) {
+      vscode.window.showErrorMessage(`หาเวอร์ชันล่าสุดไม่สำเร็จ: ${e instanceof Error ? e.message : e}`);
+      return;
+    }
+    if (!latest.length) {
+      vscode.window.showWarningMessage('release ล่าสุดไม่มีไฟล์ .whl สำหรับบอร์ด');
+      return;
+    }
+  }
+  const newest = latest[0];
+  const pick = { v: mode };
   let file: string | undefined;
   if (pick.v === 'whl') {
-    const f = await vscode.window.showOpenDialog({ filters: { 'Python wheel': ['whl'] }, canSelectMany: false, title: 'เลือกไฟล์ runtime (.whl)' });
+    const f = await vscode.window.showOpenDialog({ filters: { 'Python wheel': ['whl'] }, canSelectMany: false, title: 'เลือกไฟล์ไลบรารี maix (.whl)' });
     file = f?.[0]?.fsPath;
     if (!file) return;
   } else {
@@ -461,7 +516,7 @@ async function installRuntime() {
     file = path.join(dir, w.name);
     if (!fs.existsSync(file) || fs.statSync(file).size !== w.size) {
       try {
-        await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `ดาวน์โหลด runtime v${w.version}` }, async (pr) => {
+        await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `ดาวน์โหลดไลบรารี maix v${w.version}` }, async (pr) => {
           let last = 0;
           await download(w.url, file!, (pct) => {
             pr.report({ increment: pct - last, message: `${pct}%` });
@@ -476,7 +531,7 @@ async function installRuntime() {
   }
 
   const go = await vscode.window.showWarningMessage(
-    `ติดตั้ง runtime ${path.basename(file)} ลงบอร์ด?`,
+    `ติดตั้งไลบรารี ${path.basename(file)} ลงบอร์ด?`,
     { modal: true, detail: 'ระหว่างติดตั้ง (ประมาณ 1-3 นาที) ห้ามถอดสายหรือปิดบอร์ด โปรแกรมที่รันอยู่จะถูกหยุด' },
     'ติดตั้ง',
   );
@@ -486,17 +541,17 @@ async function installRuntime() {
   output.append(`\n> Installing runtime ${path.basename(file)} on ${host}...\n`);
   try {
     const r = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: 'กำลังติดตั้ง runtime ลงบอร์ด...' },
+      { location: vscode.ProgressLocation.Notification, title: 'กำลังติดตั้งไลบรารี maix ลงบอร์ด...' },
       () => installWheel(ssh, host, file!),
     );
     output.append(r.log.split('\n').slice(-15).join('\n') + '\n');
     if (!r.ok) {
-      vscode.window.showErrorMessage('ติดตั้ง runtime ไม่สำเร็จ ดูรายละเอียดในแท็บ Output');
+      vscode.window.showErrorMessage('ติดตั้งไลบรารีไม่สำเร็จ ดูรายละเอียดในแท็บ Output');
       return;
     }
     const now = await boardRuntimeVersion(ssh, host).catch(() => undefined);
     output.append(`[runtime] board runtime now ${now ?? '?'}\n`);
-    const btn = await vscode.window.showInformationMessage(`ติดตั้ง runtime เสร็จแล้ว${now ? ` (v${now})` : ''} แนะนำให้รีบูตบอร์ดหนึ่งครั้ง`, 'รีบูตบอร์ด');
+    const btn = await vscode.window.showInformationMessage(`ติดตั้งไลบรารี maix เสร็จแล้ว${now ? ` (v${now})` : ''} แนะนำให้รีบูตบอร์ดหนึ่งครั้ง`, 'รีบูตบอร์ด');
     if (btn === 'รีบูตบอร์ด') {
       ssh.exec(host, 'sync; (sleep 1; reboot) >/dev/null 2>&1 &').catch(() => undefined);
       ssh.close(host);
@@ -504,7 +559,7 @@ async function installRuntime() {
       vscode.window.showInformationMessage('กำลังรีบูตบอร์ด รอประมาณ 30 วินาทีแล้วเชื่อมต่อใหม่');
     }
   } catch (e) {
-    vscode.window.showErrorMessage(`ติดตั้ง runtime ไม่สำเร็จ: ${sshErrorMessage(e)}`);
+    vscode.window.showErrorMessage(`ติดตั้งไลบรารีไม่สำเร็จ: ${sshErrorMessage(e)}`);
   }
 }
 

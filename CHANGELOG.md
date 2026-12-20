@@ -1,4 +1,6 @@
 # Changelog
+## 0.1.3
+- Install Runtime now runs the board's own installer (Settings app `install_runtime`, board needs internet) with live output; "force reinstall" deletes /maixapp/maixcam_lib.version first. Shows the installed runtime version. Warns and offers Wi-Fi setup when the board is offline. Library (.whl) options moved under "advanced".
 ## 0.1.2
 - Install Runtime button (📦 on the Devices bar, or right-click the board): shows the board's runtime version and the latest one; install the latest release (downloaded by the PC, sent over SSH, pip install), a local .whl file, or a runtime package with the board's own update command (with progress). Offers a board reboot afterwards.
 ## 0.1.1
