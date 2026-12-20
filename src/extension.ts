@@ -13,6 +13,7 @@ import { BoardFilesProvider, registerFileManager } from './fileExplorer';
 import { openBoardTerminal } from './boardTerminal';
 import { showWifiQr, askWifi, WifiScanner } from './wifiQr';
 import { scanOnBoard, scanOnPc } from './wifiScan';
+import { boardRuntimeVersion, latestRelease, download, installWheel, ReleaseWheel } from './runtime';
 import { WifiMonitor, connectBoardWifi } from './wifiStatus';
 import { syncBoardTime, writeRtc, readRtcToSystem } from './timeSync';
 import { ExampleItem, ExamplesProvider, addExamplesFolder, copyExample, firstComment, openExample } from './examples';
@@ -398,6 +399,160 @@ async function uploadFile(uri?: vscode.Uri) {
   }
 }
 
+// ---- Board runtime (maix library) ----
+const cmpVer = (a: string, b: string) => {
+  const pa = a.split(/[.-]/).map((x) => parseInt(x) || 0);
+  const pb = b.split(/[.-]/).map((x) => parseInt(x) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+};
+
+async function installRuntime() {
+  const host = await boardHost();
+  if (!host) return;
+  const repo = cfg().get<string>('runtimeRepo', 'sipeed/MaixPy');
+  const [cur, latest] = await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title: 'กำลังตรวจเวอร์ชัน runtime...' },
+    () =>
+      Promise.all([
+        boardRuntimeVersion(ssh, host).catch(() => undefined),
+        latestRelease(repo).catch((e) => {
+          output.append(`[runtime] check latest failed: ${e instanceof Error ? e.message : e}\n`);
+          return [] as ReleaseWheel[];
+        }),
+      ]),
+  );
+  const newest = latest[0];
+  type Item = vscode.QuickPickItem & { v: 'latest' | 'whl' | 'pkg' };
+  const items: Item[] = [];
+  if (newest)
+    items.push({
+      label: `$(cloud-download) ติดตั้งเวอร์ชันล่าสุด v${newest.version}`,
+      description: cur && cmpVer(newest.version, cur) <= 0 ? 'บอร์ดเป็นเวอร์ชันล่าสุดแล้ว (ติดตั้งซ้ำได้)' : 'ดาวน์โหลดผ่านคอมแล้วส่งเข้าบอร์ด บอร์ดไม่ต้องต่อเน็ต',
+      v: 'latest',
+    });
+  items.push({ label: '$(file-zip) ติดตั้งจากไฟล์ .whl ในเครื่อง', description: 'สำหรับเวอร์ชันที่ดาวน์โหลดเก็บไว้ หรือเวอร์ชันเก่า', v: 'whl' });
+  items.push({ label: '$(file-binary) ส่งไฟล์ runtime package เข้าบอร์ด', description: 'ใช้คำสั่งอัปเดตของบอร์ดเอง (ต้องเชื่อมต่อบอร์ด)', v: 'pkg' });
+  const pick = await vscode.window.showQuickPick(items, {
+    title: 'Install Runtime',
+    placeHolder: `runtime บนบอร์ดตอนนี้: ${cur ? 'v' + cur : 'ไม่ทราบ (อ่านไม่ได้)'}${newest ? ` · ล่าสุด v${newest.version}` : ''}`,
+  });
+  if (!pick) return;
+
+  if (pick.v === 'pkg') return installRuntimePackage();
+
+  let file: string | undefined;
+  if (pick.v === 'whl') {
+    const f = await vscode.window.showOpenDialog({ filters: { 'Python wheel': ['whl'] }, canSelectMany: false, title: 'เลือกไฟล์ runtime (.whl)' });
+    file = f?.[0]?.fsPath;
+    if (!file) return;
+  } else {
+    let w = newest!;
+    if (latest.length > 1) {
+      const p = await vscode.window.showQuickPick(
+        latest.map((x) => ({ label: x.name, description: `${(x.size / 1048576).toFixed(1)} MB`, x })),
+        { placeHolder: 'เลือกไฟล์ที่ตรงกับบอร์ด' },
+      );
+      if (!p) return;
+      w = p.x;
+    }
+    const dir = path.join(context!.globalStorageUri.fsPath, 'runtime');
+    fs.mkdirSync(dir, { recursive: true });
+    file = path.join(dir, w.name);
+    if (!fs.existsSync(file) || fs.statSync(file).size !== w.size) {
+      try {
+        await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `ดาวน์โหลด runtime v${w.version}` }, async (pr) => {
+          let last = 0;
+          await download(w.url, file!, (pct) => {
+            pr.report({ increment: pct - last, message: `${pct}%` });
+            last = pct;
+          });
+        });
+      } catch (e) {
+        vscode.window.showErrorMessage(`ดาวน์โหลดไม่สำเร็จ: ${e instanceof Error ? e.message : e}`);
+        return;
+      }
+    }
+  }
+
+  const go = await vscode.window.showWarningMessage(
+    `ติดตั้ง runtime ${path.basename(file)} ลงบอร์ด?`,
+    { modal: true, detail: 'ระหว่างติดตั้ง (ประมาณ 1-3 นาที) ห้ามถอดสายหรือปิดบอร์ด โปรแกรมที่รันอยู่จะถูกหยุด' },
+    'ติดตั้ง',
+  );
+  if (go !== 'ติดตั้ง') return;
+  if (device.state === 'running') device.stop();
+  output.show(true);
+  output.append(`\n> Installing runtime ${path.basename(file)} on ${host}...\n`);
+  try {
+    const r = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'กำลังติดตั้ง runtime ลงบอร์ด...' },
+      () => installWheel(ssh, host, file!),
+    );
+    output.append(r.log.split('\n').slice(-15).join('\n') + '\n');
+    if (!r.ok) {
+      vscode.window.showErrorMessage('ติดตั้ง runtime ไม่สำเร็จ ดูรายละเอียดในแท็บ Output');
+      return;
+    }
+    const now = await boardRuntimeVersion(ssh, host).catch(() => undefined);
+    output.append(`[runtime] board runtime now ${now ?? '?'}\n`);
+    const btn = await vscode.window.showInformationMessage(`ติดตั้ง runtime เสร็จแล้ว${now ? ` (v${now})` : ''} แนะนำให้รีบูตบอร์ดหนึ่งครั้ง`, 'รีบูตบอร์ด');
+    if (btn === 'รีบูตบอร์ด') {
+      ssh.exec(host, 'sync; (sleep 1; reboot) >/dev/null 2>&1 &').catch(() => undefined);
+      ssh.close(host);
+      device.disconnect();
+      vscode.window.showInformationMessage('กำลังรีบูตบอร์ด รอประมาณ 30 วินาทีแล้วเชื่อมต่อใหม่');
+    }
+  } catch (e) {
+    vscode.window.showErrorMessage(`ติดตั้ง runtime ไม่สำเร็จ: ${sshErrorMessage(e)}`);
+  }
+}
+
+/** Send a runtime package file with the board's own update command (progress comes back from the board). */
+async function installRuntimePackage() {
+  if (!(await ensureConnected())) return;
+  const f = await vscode.window.showOpenDialog({ canSelectMany: false, title: 'เลือกไฟล์ runtime package' });
+  if (!f?.[0]) return;
+  const guess = /(\d+\.\d+\.\d+)/.exec(path.basename(f[0].fsPath))?.[1] ?? '';
+  const version = await vscode.window.showInputBox({ prompt: 'เวอร์ชันของ runtime package นี้', value: guess, validateInput: (v) => (/^\d+\.\d+\.\d+/.test(v) ? undefined : 'รูปแบบ x.y.z') });
+  if (!version) return;
+  const data = fs.readFileSync(f[0].fsPath);
+  output.append(`> Sending runtime package v${version} (${(data.length / 1024).toFixed(0)} KB)...\n`);
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `ติดตั้ง runtime v${version}` }, (progress) =>
+    new Promise<void>((resolve) => {
+      let last = 0;
+      const timer = setTimeout(() => {
+        vscode.window.showWarningMessage('ไม่ได้รับสถานะจากบอร์ดภายใน 3 นาที');
+        finish();
+      }, 180000);
+      const onP = (p: number, err?: string) => {
+        if (err) {
+          output.append(`Runtime install failed: ${err}\n`);
+          vscode.window.showErrorMessage(`ติดตั้ง runtime ไม่สำเร็จ: ${err}`);
+          return finish();
+        }
+        progress.report({ increment: p - last, message: `${p}%` });
+        last = p;
+        if (p >= 100) {
+          output.append('Runtime install finished.\n');
+          vscode.window.showInformationMessage(`ติดตั้ง runtime v${version} เสร็จแล้ว`);
+          finish();
+        }
+      };
+      function finish() {
+        clearTimeout(timer);
+        device.off('runtimeProgress', onP);
+        resolve();
+      }
+      device.on('runtimeProgress', onP);
+      if (!device.updateRuntime(version, data)) {
+        vscode.window.showErrorMessage('ส่งไม่สำเร็จ: ยังไม่ได้เชื่อมต่อบอร์ด');
+        finish();
+      }
+    }),
+  );
+}
+
 let context: vscode.ExtensionContext | undefined;
 
 /** Point Pylance/Pyright at the bundled maix type stubs (workspace setting). */
@@ -658,6 +813,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     vscode.commands.registerCommand('kidbright.openTerminal', (item?: DeviceItem) => openTerminal(item instanceof DeviceItem ? item : undefined)),
     vscode.commands.registerCommand('kidbright.uploadFile', (uri?: vscode.Uri) => uploadFile(uri instanceof vscode.Uri ? uri : undefined)),
     vscode.commands.registerCommand('kidbright.installApp', installApp),
+    vscode.commands.registerCommand('kidbright.installRuntime', installRuntime),
     vscode.commands.registerCommand('kidbright.fromPC', fromPC),
     vscode.commands.registerCommand('kidbright.wifiQr', () => wifiMenu()),
     vscode.commands.registerCommand('kidbright.wifiQrConnected', async () => {

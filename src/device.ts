@@ -12,6 +12,7 @@ export interface DeviceEvents {
   image: (data: Buffer, type: 'jpeg' | 'png') => void;
   deviceInfo: (text: string) => void;
   installProgress: (progress: number, error?: string) => void;
+  runtimeProgress: (progress: number, error?: string) => void;
 }
 
 const PORT = 7899;
@@ -167,6 +168,10 @@ export class MaixDevice extends EventEmitter {
         else this.emit('installProgress', 0, c.subarray(2).toString());
         break;
       case Command.UpdateRuntimeAck:
+        if (c[1] === 0) {
+          this.emit('runtimeProgress', c[0]);
+          if (c[0] >= 100) this.send(Command.DeviceInfo, '');
+        } else this.emit('runtimeProgress', 0, c.subarray(2).toString());
         break;
       default:
         this.emit('info', `[protocol] unknown command ${cmd}\n`);
@@ -204,6 +209,12 @@ export class MaixDevice extends EventEmitter {
   installApp(zip: Buffer): boolean {
     if (!this.isConnected) return false;
     return this.send(Command.InstallApp, zip);
+  }
+
+  /** Send a runtime package with the board's own update command (data = version + NUL + package). */
+  updateRuntime(version: string, pkg: Buffer): boolean {
+    if (!this.isConnected) return false;
+    return this.send(Command.UpdateRuntime, Buffer.concat([Buffer.from(`${version}\0`), pkg]));
   }
 
   stop(): boolean {

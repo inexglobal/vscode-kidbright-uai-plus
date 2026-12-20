@@ -2,7 +2,7 @@
   "name": "kidbright-uai-plus",
   "displayName": "Kidbright uAI Plus",
   "description": "Run Python code on Kidbright uAI Plus boards from VS Code: device discovery, run/stop, logs and live image preview.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "teerawut",
   "license": "MIT",
   "engines": {
@@ -303,6 +303,12 @@
         "command": "kidbright.wifiConnectDirect",
         "title": "Connect Board to Wi-Fi",
         "category": "Kidbright uAI Plus"
+      },
+      {
+        "command": "kidbright.installRuntime",
+        "title": "Install Runtime",
+        "category": "Kidbright uAI Plus",
+        "icon": "$(package)"
       }
     ],
     "menus": {
@@ -401,6 +407,11 @@
           "command": "kidbright.wifiQrConnected",
           "when": "view == kidbright.devices && kidbright.wifiConnected",
           "group": "navigation@6"
+        },
+        {
+          "command": "kidbright.installRuntime",
+          "when": "view == kidbright.devices && kidbright.connected",
+          "group": "navigation@5"
         }
       ],
       "view/item/context": [
@@ -513,6 +524,11 @@
           "command": "kidbright.wifiConnectDirect",
           "when": "view == kidbright.devices && viewItem == device-connected",
           "group": "2_tools@0"
+        },
+        {
+          "command": "kidbright.installRuntime",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "2_tools@4"
         }
       ],
       "editor/title": [
@@ -710,6 +726,11 @@
           "type": "integer",
           "default": 4,
           "description": "หมายเลขบัส I2C ของชิป RTC BM8563"
+        },
+        "kidbright.runtimeRepo": {
+          "type": "string",
+          "default": "sipeed/MaixPy",
+          "description": "GitHub repo (owner/name) ที่ใช้หา runtime เวอร์ชันล่าสุดสำหรับปุ่ม Install Runtime"
         }
       }
     }

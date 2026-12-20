@@ -1,4 +1,6 @@
 # Changelog
+## 0.1.2
+- Install Runtime button (📦 on the Devices bar, or right-click the board): shows the board's runtime version and the latest one; install the latest release (downloaded by the PC, sent over SSH, pip install), a local .whl file, or a runtime package with the board's own update command (with progress). Offers a board reboot afterwards.
 ## 0.1.1
 - Wi-Fi setup shows a list of nearby networks to pick from (scanned by the connected board, or by the PC on Windows), with signal, security and band; refresh button; type a name for hidden networks. Security type is filled in automatically.
 ## 0.1.0
