@@ -1,4 +1,7 @@
 # Changelog
+## 0.1.5
+- Boards now show the right time from power-on, before Wi-Fi: the board's boot-time RTC script was skipped on Kidbright boards (it looked for a different board name), so the clock stayed at 1970 until the board was online. On connect the extension checks this and offers to enable it; also "Use RTC Time at Board Power-On" (right-click the board). Keeps a backup of the original script.
+- RTC messages no longer say "UTC" (the RTC keeps the board's local time).
 ## 0.1.4
 - Install Runtime menu trimmed to two items: Install / Update Runtime and Reinstall Runtime (force).
 - English and Thai UI. Follows the VS Code display language by default; switch any time with "Change Language / เปลี่ยนภาษา" (Devices bar `...` menu) or the `kidbright.language` setting (auto / en / th). Settings descriptions localized via package.nls.
