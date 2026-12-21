@@ -15,7 +15,7 @@ import { showWifiQr, askWifi, WifiScanner } from './wifiQr';
 import { scanOnBoard, scanOnPc } from './wifiScan';
 import { boardRuntimeVersion } from './runtime';
 import { WifiMonitor, connectBoardWifi, readWifi } from './wifiStatus';
-import { syncBoardTime, writeRtc, readRtcToSystem } from './timeSync';
+import { syncBoardTime, writeRtc, readRtcToSystem, checkRtcBoot, enableRtcBoot } from './timeSync';
 import { ExampleItem, ExamplesProvider, addExamplesFolder, copyExample, firstComment, openExample } from './examples';
 import { ImageFormat } from './protocol';
 import { tr } from './i18n';
@@ -537,8 +537,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     rtcPendingHost = '';
     try {
       const r = await writeRtc(ssh, host, rtcBus());
-      output.append(r.ok ? `[rtc] saved to BM8563 (I2C bus ${rtcBus()}): ${r.rtcTime} UTC\n` : `[rtc] save failed: ${r.message}\n`);
-      if (manual) (r.ok ? vscode.window.showInformationMessage : vscode.window.showErrorMessage)(r.ok ? tr(`Board time saved to RTC: ${r.rtcTime} UTC`, `บันทึกเวลาลง RTC แล้ว ${r.rtcTime} UTC`) : tr(`Saving to RTC failed: ${r.message}`, `บันทึกลง RTC ไม่สำเร็จ: ${r.message}`));
+      output.append(r.ok ? `[rtc] saved to BM8563 (I2C bus ${rtcBus()}): ${r.rtcTime}\n` : `[rtc] save failed: ${r.message}\n`);
+      if (manual) (r.ok ? vscode.window.showInformationMessage : vscode.window.showErrorMessage)(r.ok ? tr(`Board time saved to RTC: ${r.rtcTime}`, `บันทึกเวลาลง RTC แล้ว ${r.rtcTime}`) : tr(`Saving to RTC failed: ${r.message}`, `บันทึกลง RTC ไม่สำเร็จ: ${r.message}`));
     } catch (e) {
       output.append(`[rtc] save failed: ${sshErrorMessage(e)}\n`);
     }
@@ -634,7 +634,58 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (pick.v === 'direct') await wifiConnectDirect();
     else await showWifiQr(undefined, wifiScanner);
   };
+  /** Make the board load its clock from the RTC at power-on (before Wi-Fi). */
+  const doRtcBootEnable = async (host: string) => {
+    try {
+      const r = await enableRtcBoot(ssh, host);
+      output.append(r.ok ? '[rtc] boot-time RTC enabled (/etc/init.d/S05rtc, backup S05rtc.orig)\n' : `[rtc] enabling boot-time RTC failed: ${r.message}\n`);
+      (r.ok ? vscode.window.showInformationMessage : vscode.window.showErrorMessage)(
+        r.ok
+          ? tr('Done. From the next power-on the board takes its time from the RTC right away, without waiting for the internet.', 'เรียบร้อย ตั้งแต่เปิดเครื่องครั้งถัดไป บอร์ดจะใช้เวลาจาก RTC ทันทีโดยไม่ต้องรอเน็ต')
+          : tr(`Enabling RTC at boot failed: ${r.message}`, `เปิดใช้ RTC ตอนบูตไม่สำเร็จ: ${r.message}`),
+      );
+    } catch (e) {
+      vscode.window.showErrorMessage(tr(`Enabling RTC at boot failed: ${sshErrorMessage(e)}`, `เปิดใช้ RTC ตอนบูตไม่สำเร็จ: ${sshErrorMessage(e)}`));
+    }
+  };
+  const rtcBootAsked = new Set<string>();
+  /** Once per board per session: offer the fix when boot-time RTC is skipped. */
+  const checkRtcBootOnConnect = async (host: string) => {
+    if (!cfg().get<boolean>('rtcEnabled', true) || rtcBootAsked.has(host)) return;
+    rtcBootAsked.add(host);
+    try {
+      if ((await checkRtcBoot(ssh, host)) !== 'needsFix') return;
+      output.append('[rtc] board does not load its clock from the RTC at boot (S05rtc skipped)\n');
+      const yes = tr('Enable', 'เปิดใช้');
+      const pick = await vscode.window.showWarningMessage(
+        tr('This board does not read its clock from the RTC at power-on, so the time is wrong (1970) until it is online. Enable it?', 'บอร์ดนี้ไม่ได้อ่านเวลาจาก RTC ตอนเปิดเครื่อง เวลาจึงผิด (ปี 1970) จนกว่าจะต่อเน็ต ต้องการเปิดใช้ไหม?'),
+        yes,
+      );
+      if (pick === yes) await doRtcBootEnable(host);
+    } catch {
+      /* not critical */
+    }
+  };
   ctx.subscriptions.push(
+    vscode.commands.registerCommand('kidbright.rtcBootEnable', async () => {
+      const host = await boardHost();
+      if (!host) return;
+      try {
+        const st = await checkRtcBoot(ssh, host);
+        if (st === 'ok') {
+          vscode.window.showInformationMessage(tr('This board already reads its clock from the RTC at power-on.', 'บอร์ดนี้อ่านเวลาจาก RTC ตอนเปิดเครื่องอยู่แล้ว'));
+          return;
+        }
+        if (st === 'missing') {
+          vscode.window.showErrorMessage(tr('This board image has no boot-time RTC script (/etc/init.d/S05rtc).', 'อิมเมจบอร์ดนี้ไม่มีสคริปต์ RTC ตอนบูต (/etc/init.d/S05rtc)'));
+          return;
+        }
+      } catch (e) {
+        vscode.window.showErrorMessage(sshErrorMessage(e));
+        return;
+      }
+      await doRtcBootEnable(host);
+    }),
     vscode.commands.registerCommand('kidbright.syncTime', async () => {
       const host = await boardHost();
       if (host) await doTimeSync(host, true);
@@ -648,8 +699,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (!host) return;
       try {
         const r = await readRtcToSystem(ssh, host, rtcBus());
-        output.append(r.ok ? `[rtc] system time set from BM8563: ${r.rtcTime} UTC\n` : `[rtc] restore failed: ${r.message}\n`);
-        (r.ok ? vscode.window.showInformationMessage : vscode.window.showErrorMessage)(r.ok ? tr(`System time set from RTC: ${r.rtcTime} UTC`, `ตั้งเวลาระบบจาก RTC แล้ว ${r.rtcTime} UTC`) : tr(`Reading time from RTC failed: ${r.message}`, `อ่านเวลาจาก RTC ไม่สำเร็จ: ${r.message}`));
+        output.append(r.ok ? `[rtc] system time set from BM8563: ${r.rtcTime}\n` : `[rtc] restore failed: ${r.message}\n`);
+        (r.ok ? vscode.window.showInformationMessage : vscode.window.showErrorMessage)(r.ok ? tr(`System time set from RTC: ${r.rtcTime}`, `ตั้งเวลาระบบจาก RTC แล้ว ${r.rtcTime}`) : tr(`Reading time from RTC failed: ${r.message}`, `อ่านเวลาจาก RTC ไม่สำเร็จ: ${r.message}`));
       } catch (e) {
         vscode.window.showErrorMessage(tr(`Reading time from RTC failed: ${sshErrorMessage(e)}`, `อ่านเวลาจาก RTC ไม่สำเร็จ: ${sshErrorMessage(e)}`));
       }
@@ -658,7 +709,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   device.on('state', (st) => {
     if (st === 'connected' || st === 'running') {
       files.setHost(device.ip);
-      if (st === 'connected') wifi.start(device.ip);
+      if (st === 'connected') {
+        wifi.start(device.ip);
+        checkRtcBootOnConnect(device.ip);
+      }
     } else if (st === 'disconnected') {
       files.setHost(undefined);
       wifi.stop();

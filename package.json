@@ -2,7 +2,7 @@
   "name": "kidbright-uai-plus",
   "displayName": "Kidbright uAI Plus",
   "description": "Run Python code on Kidbright uAI Plus boards from VS Code: device discovery, run/stop, logs and live image preview.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "publisher": "teerawut",
   "license": "MIT",
   "engines": {
@@ -300,6 +300,11 @@
         "category": "Kidbright uAI Plus"
       },
       {
+        "command": "kidbright.rtcBootEnable",
+        "title": "Use RTC Time at Board Power-On",
+        "category": "Kidbright uAI Plus"
+      },
+      {
         "command": "kidbright.wifiConnectDirect",
         "title": "Connect Board to Wi-Fi",
         "category": "Kidbright uAI Plus"
@@ -532,6 +537,11 @@
           "group": "2_tools@3"
         },
         {
+          "command": "kidbright.rtcBootEnable",
+          "when": "view == kidbright.devices && viewItem == device-connected",
+          "group": "2_tools@4"
+        },
+        {
           "command": "kidbright.wifiConnectDirect",
           "when": "view == kidbright.devices && viewItem == device-connected",
           "group": "2_tools@0"
@@ -539,7 +549,7 @@
         {
           "command": "kidbright.installRuntime",
           "when": "view == kidbright.devices && viewItem == device-connected",
-          "group": "2_tools@4"
+          "group": "2_tools@5"
         }
       ],
       "editor/title": [
